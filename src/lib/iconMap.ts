@@ -7,6 +7,8 @@ export const iconsMap = {
   settings: "lucide:settings",
   user: "fa-solid:user",
   calendar: "fa-solid:calendar-days",
+  cinema: "fa-solid:film",
+  finance: "lucide:wallet",
 
   // finanzas
   savings: "lucide:piggy-bank",
@@ -21,6 +23,8 @@ export const iconsMap = {
   edit: "lucide:pencil",
   delete: "fa-solid:trash-can",
   search: "lucide:search",
+  chevronRight: "lucide:chevron-right",
+  arrowLeft: "lucide:arrow-left",
 
   // estado / feedback
   success: "fa-solid:circle-check",
