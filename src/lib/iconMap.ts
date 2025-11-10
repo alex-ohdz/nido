@@ -2,7 +2,7 @@
 // Combina Lucide y Font Awesome Solid (fa-solid)
 export const iconsMap = {
   // navegación / estructura
-  home: "lucide:home",
+  home: "fa-solid:home",
   dashboard: "lucide:layout-dashboard",
   settings: "lucide:settings",
   user: "fa-solid:user",
@@ -20,10 +20,12 @@ export const iconsMap = {
 
   // acciones comunes
   add: "lucide:plus",
+  remove: "lucide:minus",
   edit: "lucide:pencil",
   delete: "fa-solid:trash-can",
   search: "lucide:search",
   chevronRight: "lucide:chevron-right",
+  chevronLeft: "lucide:chevron-left",
   arrowLeft: "lucide:arrow-left",
 
   // estado / feedback

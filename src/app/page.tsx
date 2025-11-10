@@ -6,10 +6,10 @@ export default function Home() {
     <main className="p-6 space-y-8">
       <div className="text-center space-y-2">
         <h1 className="text-4xl font-bold flex items-center justify-center gap-3">
-          <Icon name={iconsMap.home} size={40} className="text-emerald-600" />
+          <Icon name={iconsMap.home} size={40} className="text-emerald-700" />
           Nido
         </h1>
-        <p className="text-slate-600">Selecciona una sección para comenzar</p>
+        <p className="text-slate-200">Selecciona una sección para comenzar</p>
       </div>
 
       <div className="max-w-4xl mx-auto grid gap-4 md:grid-cols-2">
