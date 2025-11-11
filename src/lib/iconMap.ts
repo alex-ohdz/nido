@@ -1,9 +1,12 @@
 // Claves de negocio -> nombre real de Iconify
+
+import { PieChart } from "lucide-react";
+
 // Combina Lucide y Font Awesome Solid (fa-solid)
 export const iconsMap = {
   // navegación / estructura
   home: "fa-solid:home",
-  dashboard: "lucide:layout-dashboard",
+  // dashboard: "lucide:layout-grid",
   settings: "lucide:settings",
   user: "fa-solid:user",
   calendar: "fa-solid:calendar-days",
@@ -13,10 +16,12 @@ export const iconsMap = {
   // finanzas
   savings: "lucide:piggy-bank",
   income: "fa-solid:money-bill-wave",
-  expense: "fa-solid:money-bill-trend-up", // o "fa-solid:money-bill-transfer"
+  expense: "fa-solid:money-bill-trend-up", 
+  dashboard: "radix-icons:dashboard",
   goal: "lucide:target",
   budget: "lucide:wallet",
-  transfer: "lucide:swap-horizontal", // si prefieres FA: "fa-solid:right-left"
+  transfer: "lucide:swap-horizontal",
+  pieChart: "lucide:pie-chart",
 
   // acciones comunes
   add: "lucide:plus",
@@ -27,6 +32,7 @@ export const iconsMap = {
   chevronRight: "lucide:chevron-right",
   chevronLeft: "lucide:chevron-left",
   arrowLeft: "lucide:arrow-left",
+  arrowLeftRight: "lucide:arrow-left-right",
 
   // estado / feedback
   success: "fa-solid:circle-check",
