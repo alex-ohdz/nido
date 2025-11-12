@@ -28,7 +28,8 @@
       "@/utils/*": ["./src/utils/*"],
       "@/hooks/*": ["./src/hooks/*"],
       "@/stores/*": ["./src/stores/*"],
-      "@/testing/*": ["./src/testing/*"]
+      "@/testing/*": ["./src/testing/*"],
+      "@/contexts/*": ["./src/contexts/*"]
     }
   },
   "include": [

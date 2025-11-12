@@ -3,13 +3,13 @@ import { iconsMap } from "@/lib";
 
 export default function Home() {
   return (
-    <main className="p-6 space-y-8">
+    <main className="p-6 space-y-8 min-h-screen bg-slate-50 dark:bg-slate-900">
       <div className="text-center space-y-2">
-        <h1 className="text-4xl font-bold flex items-center justify-center gap-3">
-          <Icon name={iconsMap.home} size={40} className="text-emerald-700" />
+        <h1 className="text-4xl font-bold flex items-center justify-center gap-3 text-slate-900 dark:text-white">
+          <Icon name={iconsMap.home} size={40} className="text-emerald-600 dark:text-emerald-500" />
           Nido
         </h1>
-        <p className="text-slate-200">Selecciona una sección para comenzar</p>
+        <p className="text-slate-600 dark:text-slate-300">Selecciona una sección para comenzar</p>
       </div>
 
       <div className="max-w-4xl mx-auto grid gap-4 md:grid-cols-2">

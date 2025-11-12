@@ -1,1 +1,7 @@
-export { Account } from './components';
+export {
+  Account,
+  FinanzasSidebar,
+  FinanzasSidebarItem,
+  FinanzasSidebarFooter,
+  Topbar,
+} from './components';
