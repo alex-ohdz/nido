@@ -3,3 +3,8 @@ export { FinanzasSidebar } from './FinanzasSidebar';
 export { FinanzasSidebarItem } from './FinanzasSidebarItem';
 export { FinanzasSidebarFooter } from './FinanzasSidebarFooter';
 export { Topbar } from './Topbar';
+export { FinanceSummary } from './FinanceSummary';
+export { AccountsOverview } from './AccountsOverview';
+export { BudgetProgressList } from './BudgetProgressList';
+export { GoalsOverview } from './GoalsOverview';
+export { RecentTransactions } from './RecentTransactions';
