@@ -4,4 +4,9 @@ export {
   FinanzasSidebarItem,
   FinanzasSidebarFooter,
   Topbar,
+  FinanceSummary,
+  AccountsOverview,
+  BudgetProgressList,
+  GoalsOverview,
+  RecentTransactions,
 } from './components';

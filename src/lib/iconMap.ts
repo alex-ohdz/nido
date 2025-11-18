@@ -9,16 +9,23 @@ export const iconsMap = {
   cinema: "fa-solid:film",
   finance: "lucide:wallet",
   profile: "lucide:circle-user-round",
+  bank: "fa-solid:building-columns",
+  creditCard: "lucide:credit-card",
 
   // finanzas
   savings: "lucide:piggy-bank",
   income: "fa-solid:money-bill-wave",
-  expense: "fa-solid:money-bill-trend-up", 
+  expense: "fa-solid:money-bill-trend-up",
   dashboard: "radix-icons:dashboard",
   goal: "lucide:target",
   budget: "lucide:wallet",
   transfer: "lucide:arrow-right-left",
   pieChart: "lucide:pie-chart",
+  trendUp: "lucide:trending-up",
+  trendDown: "lucide:trending-down",
+  coins: "fa-solid:coins",
+  receipt: "lucide:receipt",
+  calendarCheck: "lucide:calendar-check",
 
   // acciones comunes
   add: "lucide:plus",
