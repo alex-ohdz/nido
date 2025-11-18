@@ -31,7 +31,7 @@ export const Topbar = () => {
   }, [searchOpen]);
 
   return (
-    <div className="bg-slate-100 dark:bg-gray-950/70 border-b border-l border-slate-200 dark:border-gray-800 px-4 py-3 h-16 w-full">
+    <div className="bg-slate-100 dark:bg-gray-950/70 border-b border-slate-200 dark:border-gray-800 px-4 py-3 h-16 w-full">
       <div className="flex items-center justify-end gap-4">
         {/* Barra de búsqueda expandible */}
         <div className="relative flex items-center">

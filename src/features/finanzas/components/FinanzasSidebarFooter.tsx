@@ -34,8 +34,12 @@ export function FinanzasSidebarFooter({
           !isCollapsed ? "opacity-100 w-auto ml-3" : "opacity-0 w-0"
         )}
       >
-        <p className="text-slate-900 dark:text-white font-medium whitespace-nowrap">{name}</p>
-        <p className="text-slate-600 dark:text-gray-400 text-xs whitespace-nowrap">{email}</p>
+        <p className="text-slate-900 dark:text-white font-medium whitespace-nowrap">
+          {name}
+        </p>
+        <p className="text-slate-600 dark:text-gray-400 text-xs whitespace-nowrap">
+          {email}
+        </p>
       </div>
     </div>
   );
