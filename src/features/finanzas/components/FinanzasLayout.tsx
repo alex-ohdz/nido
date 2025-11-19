@@ -57,9 +57,9 @@ export function FinanzasLayout({ children }: FinanzasLayoutProps) {
         ))}
       </FinanzasSidebar>
 
-      <div className="w-full">
+      <div className="flex-1">
         <Topbar />
-        <div className="flex-1 space-y-6 p-6">{children}</div>
+        <div className="space-y-6 p-6">{children}</div>
       </div>
     </main>
   );

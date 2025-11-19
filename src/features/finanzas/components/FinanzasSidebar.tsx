@@ -56,7 +56,7 @@ export function FinanzasSidebar({
   return ( 
       <div
         className={cn(
-          "bg-slate-100 dark:bg-gray-950/70 flex flex-col transition-all duration-300 border-r border-slate-200 dark:border-gray-800",
+          "bg-slate-100 dark:bg-gray-950/70 flex flex-col transition-all duration-300 border-r border-slate-200 dark:border-gray-800 h-screen",
           open ? "w-56" : "w-20"
         )}
       >
