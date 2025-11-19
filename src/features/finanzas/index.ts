@@ -3,6 +3,7 @@ export {
   FinanzasSidebar,
   FinanzasSidebarItem,
   FinanzasSidebarFooter,
+  FinanzasLayout,
   Topbar,
   FinanceSummary,
   AccountsOverview,
