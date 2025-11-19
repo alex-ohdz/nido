@@ -11,11 +11,10 @@ import type {
 export const financeSummaryStats: FinanceStat[] = [
   {
     id: "balance",
-    label: "Balance actual",
+    label: "Saldo Hucha total",
     value: "$42,580.25",
-    sublabel: "Disponible en todas las cuentas",
-    icon: iconsMap.finance,
-    iconColor: "bg-emerald-100 text-emerald-600",
+    icon: iconsMap.savings,
+    iconColor: "bg-emerald-950 text-emerald-500",
     trend: {
       value: "+8.2%",
       isPositive: true,
@@ -24,11 +23,10 @@ export const financeSummaryStats: FinanceStat[] = [
   },
   {
     id: "income",
-    label: "Ingresos del mes",
+    label: "Ingresos Mes",
     value: "$12,400.00",
-    sublabel: "Nómina y proyectos",
     icon: iconsMap.income,
-    iconColor: "bg-blue-100 text-blue-600",
+    iconColor: "bg-emerald-950 text-emerald-500",
     trend: {
       value: "+4.1%",
       isPositive: true,
@@ -39,9 +37,8 @@ export const financeSummaryStats: FinanceStat[] = [
     id: "expense",
     label: "Gastos controlados",
     value: "$8,150.00",
-    sublabel: "Incluye servicios y suscripciones",
-    icon: iconsMap.expense,
-    iconColor: "bg-rose-100 text-rose-600",
+    icon: iconsMap.trendingUp,
+    iconColor: "bg-blue-950 text-blue-500",
     trend: {
       value: "-2.4%",
       isPositive: true,
@@ -52,9 +49,9 @@ export const financeSummaryStats: FinanceStat[] = [
     id: "savings",
     label: "Ahorro automático",
     value: "$1,200.00",
-    sublabel: "Enviado este mes",
-    icon: iconsMap.savings,
-    iconColor: "bg-amber-100 text-amber-600",
+
+    icon: iconsMap.trendingDown,
+    iconColor: "bg-red-950/80 text-red-500",
     trend: {
       value: "+18.0%",
       isPositive: true,

@@ -26,6 +26,9 @@ export const iconsMap = {
   coins: "fa-solid:coins",
   receipt: "lucide:receipt",
   calendarCheck: "lucide:calendar-check",
+  handCoins: "lucide:hand-coins",
+  trendingUp: "lucide:trending-up",
+  trendingDown: "lucide:trending-down",
 
   // acciones comunes
   add: "lucide:plus",
