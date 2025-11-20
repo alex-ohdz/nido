@@ -5,4 +5,9 @@ export {
   financeBudgets,
   financeGoals,
   financeTransactions,
+  mockAccounts,
+  mockCategories,
+  mockTransactions,
+  mockBudgets,
+  mockSavingsGoals,
 } from "./dashboard";

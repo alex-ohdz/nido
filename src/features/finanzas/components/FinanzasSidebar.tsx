@@ -7,6 +7,8 @@ import {
   cloneElement,
   isValidElement,
   Children,
+  createContext,
+  useContext,
 } from "react";
 import { Icon } from "@/components/ui";
 import { cn } from "@/lib/utils";
@@ -20,6 +22,16 @@ interface FinanzasSidebarProps {
   chevronRightIcon: string;
 }
 
+interface SidebarContextType {
+  isOpen: boolean;
+  setIsOpen?: (value: boolean) => void;
+}
+
+const SidebarContext = createContext<SidebarContextType>({ isOpen: true });
+
+export const useSidebar = () => useContext(SidebarContext);
+export const SidebarProvider = SidebarContext.Provider;
+
 export function FinanzasSidebar({
   title,
   children,
@@ -28,20 +40,23 @@ export function FinanzasSidebar({
   chevronLeftIcon,
   chevronRightIcon,
 }: FinanzasSidebarProps) {
-  const [open, setOpen] = useState(defaultOpen);
-  const [fullyOpen, setFullyOpen] = useState(defaultOpen);
+  const { isOpen: contextOpen, setIsOpen } = useSidebar();
+  const open = contextOpen ?? defaultOpen;
+  const [fullyOpen, setFullyOpen] = useState(open);
 
   const toggleSidebar = useCallback(() => {
     if (open) {
       // Cerrando el sidebar
       setFullyOpen(false);
-      setTimeout(() => setOpen(false), 150);
+      setTimeout(() => {
+        if (setIsOpen) setIsOpen(false);
+      }, 150);
     } else {
       // Abriendo el sidebar
-      setOpen(true);
+      if (setIsOpen) setIsOpen(true);
       setTimeout(() => setFullyOpen(true), 150);
     }
-  }, [open]);
+  }, [open, setIsOpen]);
 
   // Clonar children para inyectar isCollapsed
   const renderChildren = () => {
@@ -53,15 +68,15 @@ export function FinanzasSidebar({
     });
   };
 
-  return ( 
-      <div
-        className={cn(
-          "bg-slate-100 dark:bg-gray-950/70 flex flex-col transition-all duration-300 border-r border-slate-200 dark:border-gray-800 h-screen",
-          open ? "w-56" : "w-20"
-        )}
-      >
+  return (
+    <div
+      className={cn(
+        "bg-slate-100 dark:bg-gray-950/70 flex flex-col transition-all duration-300 border-r border-slate-200 dark:border-gray-800 fixed left-0 top-0 h-screen z-40",
+        open ? "w-56" : "w-20"
+      )}
+    >
         {/* Header con título y botones de toggle */}
-        <div className="relative flex items-center p-4 border-b border-slate-200 dark:border-gray-800 h-16">
+        <div className="relative flex items-center p-4 border-b border-slate-200 dark:border-gray-800 h-16 shrink-0">
           <h1
             className={cn(
               "text-2xl font-bold text-slate-900 dark:text-white transition-opacity duration-200 absolute left-5 select-none",
@@ -96,14 +111,14 @@ export function FinanzasSidebar({
         </div>
 
         {/* Contenido del sidebar */}
-        <div className="flex-1 p-4 justify-start flex flex-col ml-0.5">
+        <div className="flex-1 p-4 justify-start flex flex-col ml-0.5 overflow-y-auto">
           <nav>
             <ul className="space-y-2">{renderChildren()}</ul>
           </nav>
         </div>
 
         {/* Footer */}
-        {footer}
+        <div className="shrink-0">{footer}</div>
       </div>
   );
 }

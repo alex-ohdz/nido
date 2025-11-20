@@ -34,7 +34,7 @@ export function FinanceSummary({ stats }: FinanceSummaryProps) {
             <CardHeader className="">
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <CardDescription className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  <CardDescription className="text-sx tracking-wide text-slate-500 dark:text-slate-400 mb-2">
                     {stat.label}
                   </CardDescription>
                   <CardTitle className="text-3xl font-semibold text-slate-900 dark:text-white">
