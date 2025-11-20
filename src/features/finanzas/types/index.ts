@@ -66,10 +66,57 @@ export interface FinanceTransaction {
   status: "Completado" | "Pendiente";
 }
 
+export interface Account {
+  id: string;
+  name: string;
+  type: "Sueldo" | "Efectivo" | "Ahorro";
+  currentBalance: number;
+  status: "active" | "inactive";
+  createdAt: Date;
+}
+
+export interface Transaction {
+  id: string;
+  date: Date;
+  account: string;
+  person: "Ivett" | "Alex";
+  category: string;
+  type: "income" | "expense";
+  amount: number;
+  note?: string;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  type: "income" | "expense" | "both";
+  icon: string;
+}
+
+export interface Budget {
+  id: string;
+  category: string;
+  month: string;
+  monthlyLimit: number;
+  spent: number;
+  status: "ok" | "warning" | "exceeded";
+}
+
 export interface FinanceDashboardData {
   stats: FinanceStat[];
   accounts: AccountSummary[];
   budgets: BudgetCategory[];
   goals: GoalSummary[];
   transactions: FinanceTransaction[];
+}
+
+export interface SavingsGoal {
+  id: string;
+  name: string;
+  description: string;
+  target: number;
+  accumulated: number;
+  dueDate: string;
+  priority: "Alta" | "Media" | "Baja";
+  icon: string;
 }

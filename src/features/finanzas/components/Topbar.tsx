@@ -5,7 +5,11 @@ import { Search, Bell, Sun, Moon, X } from "lucide-react";
 import { useTheme } from "@/contexts";
 import { cn } from "@/lib/utils";
 
-export const Topbar = () => {
+interface TopbarProps {
+  isOpen?: boolean;
+}
+
+export const Topbar = ({ isOpen = true }: TopbarProps) => {
   const { theme, toggleTheme } = useTheme();
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");

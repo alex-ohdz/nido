@@ -1,5 +1,5 @@
 export { Account } from './Accounts';
-export { FinanzasSidebar } from './FinanzasSidebar';
+export { FinanzasSidebar, useSidebar, SidebarProvider } from './FinanzasSidebar';
 export { FinanzasSidebarItem } from './FinanzasSidebarItem';
 export { FinanzasSidebarFooter } from './FinanzasSidebarFooter';
 export { FinanzasLayout } from './FinanzasLayout';
@@ -9,3 +9,11 @@ export { AccountsOverview } from './AccountsOverview';
 export { BudgetProgressList } from './BudgetProgressList';
 export { GoalsOverview } from './GoalsOverview';
 export { RecentTransactions } from './RecentTransactions';
+export { AccountsTable } from './AccountsTable';
+export { AddAccountModal } from './AddAccountModal';
+export { TransactionsTable } from './TransactionsTable';
+export { FiltersBar } from './FiltersBar';
+export { AddTransactionModal } from './AddTransactionModal';
+export { BudgetCard } from './BudgetCard';
+export { GoalCard } from './GoalCard';
+export { AssignFundsModal } from './AssignFundsModal';

@@ -1,12 +1,14 @@
 "use client";
 
-import { ReactNode, useMemo } from "react";
+import { ReactNode, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import {
   FinanzasSidebar,
   FinanzasSidebarFooter,
   FinanzasSidebarItem,
   Topbar,
+  useSidebar,
+  SidebarProvider,
 } from "@/features/finanzas";
 import { iconsMap } from "@/lib";
 
@@ -17,14 +19,52 @@ interface FinanzasLayoutProps {
 const navItems = [
   { label: "Dashboard", href: "/finanzas/dashboard", icon: iconsMap.dashboard },
   { label: "Cuentas", href: "/finanzas/cuentas", icon: iconsMap.finance },
-  { label: "Transacciones", href: "/finanzas/transacciones", icon: iconsMap.transfer },
-  { label: "Presupuesto", href: "/finanzas/presupuesto", icon: iconsMap.budget },
+  {
+    label: "Transacciones",
+    href: "/finanzas/transacciones",
+    icon: iconsMap.transfer,
+  },
+  {
+    label: "Presupuesto",
+    href: "/finanzas/presupuesto",
+    icon: iconsMap.budget,
+  },
   { label: "Ahorros", href: "/finanzas/ahorros", icon: iconsMap.savings },
-  { label: "Configuración", href: "/finanzas/configuracion", icon: iconsMap.settings },
+  {
+    label: "Configuración",
+    href: "/finanzas/configuracion",
+    icon: iconsMap.settings,
+  },
 ];
+
+function LayoutContent({
+  children,
+  normalizedPath,
+}: {
+  children: ReactNode;
+  normalizedPath: string;
+}) {
+  const { isOpen } = useSidebar();
+
+  return (
+    <div
+      className={`flex-1 transition-all duration-300 ${
+        isOpen ? "pl-56" : "pl-20"
+      }`}
+    >
+      <div className="fixed top-0 right-0 left-0 z-30">
+        <Topbar isOpen={isOpen} />
+      </div>
+      <div className="pt-16">
+        <div className="space-y-6 p-6">{children}</div>
+      </div>
+    </div>
+  );
+}
 
 export function FinanzasLayout({ children }: FinanzasLayoutProps) {
   const pathname = usePathname();
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const normalizedPath = useMemo(() => {
     if (!pathname) return "";
@@ -33,7 +73,8 @@ export function FinanzasLayout({ children }: FinanzasLayoutProps) {
   }, [pathname]);
 
   return (
-    <main className="flex bg-slate-100 dark:bg-slate-900 min-h-screen">
+    <SidebarProvider value={{ isOpen: sidebarOpen, setIsOpen: setSidebarOpen }}>
+      <main className="flex bg-slate-100 dark:bg-slate-900 min-h-screen">
       <FinanzasSidebar
         title="Finanzas"
         chevronLeftIcon={iconsMap.chevronLeft}
@@ -57,10 +98,8 @@ export function FinanzasLayout({ children }: FinanzasLayoutProps) {
         ))}
       </FinanzasSidebar>
 
-      <div className="flex-1">
-        <Topbar />
-        <div className="space-y-6 p-6">{children}</div>
-      </div>
-    </main>
+        <LayoutContent normalizedPath={normalizedPath}>{children}</LayoutContent>
+      </main>
+    </SidebarProvider>
   );
 }

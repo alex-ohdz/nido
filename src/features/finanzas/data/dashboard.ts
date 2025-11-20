@@ -1,12 +1,163 @@
 import { iconsMap } from "@/lib";
 import type {
+  Account,
   AccountSummary,
+  Budget,
   BudgetCategory,
+  Category,
   FinanceDashboardData,
   FinanceStat,
   FinanceTransaction,
   GoalSummary,
+  SavingsGoal,
+  Transaction,
 } from "../types";
+
+export const mockAccounts: Account[] = [
+  {
+    id: "1",
+    name: "Ivett - Sueldo",
+    type: "Sueldo",
+    currentBalance: 1050.0,
+    status: "active",
+    createdAt: new Date("2024-01-15"),
+  },
+  {
+    id: "2",
+    name: "Alex - Sueldo",
+    type: "Sueldo",
+    currentBalance: 1300.0,
+    status: "active",
+    createdAt: new Date("2024-01-20"),
+  },
+  {
+    id: "3",
+    name: "Efectivo",
+    type: "Efectivo",
+    currentBalance: 150.0,
+    status: "active",
+    createdAt: new Date("2024-02-01"),
+  },
+];
+
+export const mockCategories: Category[] = [
+  { id: "1", name: "Alimentación", type: "expense", icon: iconsMap.food },
+  { id: "2", name: "Transporte", type: "expense", icon: iconsMap.transport },
+  { id: "3", name: "Entretenimiento", type: "expense", icon: iconsMap.entertainment },
+  { id: "4", name: "Servicios", type: "expense", icon: iconsMap.utilities },
+  { id: "5", name: "Salud", type: "expense", icon: iconsMap.health },
+  { id: "6", name: "Educación", type: "expense", icon: iconsMap.education },
+  { id: "7", name: "Ropa", type: "expense", icon: iconsMap.shopping },
+  { id: "8", name: "Otros Gastos", type: "expense", icon: iconsMap.other },
+  { id: "9", name: "Sueldo", type: "income", icon: iconsMap.briefcase },
+  { id: "10", name: "Freelance", type: "income", icon: iconsMap.handCoins },
+  { id: "11", name: "Inversiones", type: "income", icon: iconsMap.lineChart },
+  { id: "12", name: "Otros Ingresos", type: "income", icon: iconsMap.coins },
+];
+
+export const mockTransactions: Transaction[] = [
+  {
+    id: "1",
+    date: new Date("2024-11-15"),
+    account: "1",
+    person: "Ivett",
+    category: "1",
+    type: "expense",
+    amount: 45.5,
+    note: "Supermercado mensual",
+  },
+  {
+    id: "2",
+    date: new Date("2024-11-14"),
+    account: "2",
+    person: "Alex",
+    category: "2",
+    type: "expense",
+    amount: 30.0,
+    note: "Gasolina",
+  },
+  {
+    id: "3",
+    date: new Date("2024-11-10"),
+    account: "1",
+    person: "Ivett",
+    category: "9",
+    type: "income",
+    amount: 1200.0,
+    note: "Nómina noviembre",
+  },
+  {
+    id: "4",
+    date: new Date("2024-11-10"),
+    account: "2",
+    person: "Alex",
+    category: "9",
+    type: "income",
+    amount: 1500.0,
+    note: "Nómina noviembre",
+  },
+  {
+    id: "5",
+    date: new Date("2024-11-08"),
+    account: "3",
+    person: "Alex",
+    category: "3",
+    type: "expense",
+    amount: 25.0,
+    note: "Cine",
+  },
+];
+
+export const mockBudgets: Budget[] = [
+  {
+    id: "1",
+    category: "1",
+    month: "2024-11",
+    monthlyLimit: 400.0,
+    spent: 320.5,
+    status: "warning",
+  },
+  {
+    id: "2",
+    category: "2",
+    month: "2024-11",
+    monthlyLimit: 150.0,
+    spent: 85.0,
+    status: "ok",
+  },
+  {
+    id: "3",
+    category: "3",
+    month: "2024-11",
+    monthlyLimit: 100.0,
+    spent: 125.0,
+    status: "exceeded",
+  },
+  {
+    id: "4",
+    category: "4",
+    month: "2024-11",
+    monthlyLimit: 200.0,
+    spent: 180.0,
+    status: "ok",
+  },
+  {
+    id: "5",
+    category: "5",
+    month: "2024-11",
+    monthlyLimit: 100.0,
+    spent: 45.0,
+    status: "ok",
+  },
+  {
+    id: "6",
+    category: "7",
+    month: "2024-11",
+    monthlyLimit: 80.0,
+    spent: 30.0,
+    status: "ok",
+  },
+];
 
 export const financeSummaryStats: FinanceStat[] = [
   {
@@ -263,3 +414,36 @@ export const financeDashboardData: FinanceDashboardData = {
   goals: financeGoals,
   transactions: financeTransactions,
 };
+
+export const mockSavingsGoals: SavingsGoal[] = [
+  {
+    id: "1",
+    name: "Fondo de emergencia",
+    description: "3 meses de gastos fijos",
+    target: 6000,
+    accumulated: 4200,
+    dueDate: "Octubre 2025",
+    priority: "Alta",
+    icon: iconsMap.alertCircle,
+  },
+  {
+    id: "2",
+    name: "Viaje a Japón",
+    description: "Invierno 2025",
+    target: 4500,
+    accumulated: 2850,
+    dueDate: "Enero 2025",
+    priority: "Media",
+    icon: iconsMap.transfer,
+  },
+  {
+    id: "3",
+    name: "Renovación del estudio",
+    description: "Tecnología y mobiliario",
+    target: 2000,
+    accumulated: 900,
+    dueDate: "Marzo 2025",
+    priority: "Baja",
+    icon: iconsMap.home,
+  },
+];

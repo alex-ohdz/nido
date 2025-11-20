@@ -1,6 +1,8 @@
 export {
   Account,
   FinanzasSidebar,
+  useSidebar,
+  SidebarProvider,
   FinanzasSidebarItem,
   FinanzasSidebarFooter,
   FinanzasLayout,
@@ -10,4 +12,12 @@ export {
   BudgetProgressList,
   GoalsOverview,
   RecentTransactions,
+  AccountsTable,
+  AddAccountModal,
+  TransactionsTable,
+  FiltersBar,
+  AddTransactionModal,
+  BudgetCard,
+  GoalCard,
+  AssignFundsModal,
 } from './components';

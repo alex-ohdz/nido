@@ -29,6 +29,18 @@ export const iconsMap = {
   handCoins: "lucide:hand-coins",
   trendingUp: "lucide:trending-up",
   trendingDown: "lucide:trending-down",
+  
+  // categorías de gastos
+  food: "lucide:utensils",
+  transport: "lucide:car",
+  entertainment: "lucide:gamepad-2",
+  utilities: "lucide:zap",
+  health: "lucide:heart-pulse",
+  education: "lucide:graduation-cap",
+  shopping: "lucide:shopping-bag",
+  other: "lucide:more-horizontal",
+  briefcase: "lucide:briefcase",
+  lineChart: "lucide:line-chart",
 
   // acciones comunes
   add: "lucide:plus",
@@ -36,6 +48,9 @@ export const iconsMap = {
   edit: "lucide:pencil",
   delete: "fa-solid:trash-can",
   search: "lucide:search",
+  close: "lucide:x",
+  download: "lucide:download",
+  copy: "lucide:copy",
   chevronRight: "lucide:chevron-right",
   chevronLeft: "lucide:chevron-left",
   arrowLeft: "lucide:arrow-left",
@@ -46,6 +61,11 @@ export const iconsMap = {
   warning: "fa-solid:triangle-exclamation",
   error: "fa-solid:circle-exclamation",
   info: "fa-solid:circle-info",
+  alertCircle: "lucide:alert-circle",
+  alertTriangle: "lucide:alert-triangle",
+  checkCircle: "lucide:check-circle-2",
+  circle: "lucide:circle",
+  trash: "lucide:trash-2",
 } as const;
 
 export type IconKey = keyof typeof iconsMap;
