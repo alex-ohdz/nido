@@ -1,122 +1,199 @@
+/**
+ * Finanzas Types - Database & UI Types
+ * Extracted from Supabase generated types for type safety
+ */
+
+import type { Database } from '@/types/database';
+
+// ============================================================================
+// DATABASE ENUMS (extracted from generated database types)
+// ============================================================================
+
+export type AccountType = Database['public']['Enums']['account_type'];
+export type TransactionType = Database['public']['Enums']['transaction_type'];
+export type TransactionStatus = Database['public']['Enums']['transaction_status'];
+export type CategoryType = Database['public']['Enums']['category_type'];
+export type PriorityLevel = Database['public']['Enums']['priority_level'];
+export type BudgetStatus = Database['public']['Enums']['budget_status'];
+export type BudgetCycle = Database['public']['Enums']['budget_cycle'];
+export type ThemePreference = Database['public']['Enums']['theme_preference'];
+
+// Additional types used in tables
+export type AccountStatus = 'active' | 'inactive';
+
+// ============================================================================
+// LABEL MAPPERS (for Spanish UI translations)
+// ============================================================================
+
+export const TransactionStatusLabels: Record<TransactionStatus, string> = {
+  completed: 'Completado',
+  pending: 'Pendiente',
+};
+
+export const PriorityLabels: Record<PriorityLevel, string> = {
+  high: 'Alta',
+  medium: 'Media',
+  low: 'Baja',
+};
+
+export const AccountTypeLabels: Record<AccountType, string> = {
+  bank: 'Cuenta Bancaria',
+  cash: 'Efectivo',
+  credit_card: 'Tarjeta de Crédito',
+  wallet: 'Wallet Digital',
+  savings: 'Ahorro',
+};
+
+export const BudgetCycleLabels: Record<BudgetCycle, string> = {
+  monthly: 'Mensual',
+  weekly: 'Semanal',
+  biweekly: 'Quincenal',
+};
+
+// ============================================================================
+// DATABASE ENTITIES (extracted from generated database types)
+// ============================================================================
+
+// Read types (for querying)
+export type User = Database['public']['Tables']['users']['Row'];
+export type Person = Database['public']['Tables']['persons']['Row'];
+export type Account = Database['public']['Tables']['accounts']['Row'];
+export type Category = Database['public']['Tables']['categories']['Row'];
+export type Transaction = Database['public']['Tables']['transactions']['Row'];
+export type Budget = Database['public']['Tables']['budgets']['Row'];
+export type SavingsGoal = Database['public']['Tables']['savings_goals']['Row'];
+export type SavingsTransaction = Database['public']['Tables']['savings_transactions']['Row'];
+export type Settings = Database['public']['Tables']['settings']['Row'];
+
+// Insert types (for creating new records)
+export type UserInsert = Database['public']['Tables']['users']['Insert'];
+export type PersonInsert = Database['public']['Tables']['persons']['Insert'];
+export type AccountInsert = Database['public']['Tables']['accounts']['Insert'];
+export type CategoryInsert = Database['public']['Tables']['categories']['Insert'];
+export type TransactionInsert = Database['public']['Tables']['transactions']['Insert'];
+export type BudgetInsert = Database['public']['Tables']['budgets']['Insert'];
+export type SavingsGoalInsert = Database['public']['Tables']['savings_goals']['Insert'];
+export type SavingsTransactionInsert = Database['public']['Tables']['savings_transactions']['Insert'];
+export type SettingsInsert = Database['public']['Tables']['settings']['Insert'];
+
+// Update types (for updating existing records)
+export type UserUpdate = Database['public']['Tables']['users']['Update'];
+export type PersonUpdate = Database['public']['Tables']['persons']['Update'];
+export type AccountUpdate = Database['public']['Tables']['accounts']['Update'];
+export type CategoryUpdate = Database['public']['Tables']['categories']['Update'];
+export type TransactionUpdate = Database['public']['Tables']['transactions']['Update'];
+export type BudgetUpdate = Database['public']['Tables']['budgets']['Update'];
+export type SavingsGoalUpdate = Database['public']['Tables']['savings_goals']['Update'];
+export type SavingsTransactionUpdate = Database['public']['Tables']['savings_transactions']['Update'];
+export type SettingsUpdate = Database['public']['Tables']['settings']['Update'];
+
+// ============================================================================
+// VIEW & DISPLAY TYPES (for UI components - backward compatible)
+// ============================================================================
+
 export interface DashboardCard {
   title: string;
-  value: string;
-  icon: string;
-}
-
-export interface DashboardData {
-  cards: DashboardCard[];
-}
-
-export interface FinanceTrend {
-  value: string;
-  isPositive: boolean;
-  label?: string;
+  amount: number;
+  change: number;
+  type: 'income' | 'expense' | 'balance' | 'savings';
 }
 
 export interface FinanceStat {
-  id: string;
   label: string;
-  value: string;
-  icon: string;
-  iconColor: string;
-  sublabel?: string;
-  trend: FinanceTrend;
+  value: number;
+  percentage?: number;
+  trend?: 'up' | 'down';
 }
 
 export interface AccountSummary {
   id: string;
   name: string;
-  institution: string;
-  balance: string;
-  type: string;
-  icon: string;
-  accentColor: string;
-  trend: FinanceTrend;
+  type: AccountType;
+  balance: number;
+  status: AccountStatus;
 }
 
 export interface BudgetCategory {
   id: string;
-  name: string;
+  category: string;
+  allocated: number;
   spent: number;
-  limit: number;
-  barColor: string;
-  trend: FinanceTrend;
+  remaining: number;
+  percentage: number;
+  status: BudgetStatus;
 }
 
 export interface GoalSummary {
   id: string;
   name: string;
-  description: string;
-  saved: number;
   target: number;
-  dueDate: string;
-  priority: "Alta" | "Media" | "Baja";
-  accent: string;
+  accumulated: number;
+  percentage: number;
+  priority: PriorityLevel;
+  dueDate?: string;
+  icon: string;
 }
 
-export interface FinanceTransaction {
-  id: string;
+// ============================================================================
+// FORM INPUT TYPES (for creating/updating records)
+// ============================================================================
+
+export interface CreateAccountInput {
+  name: string;
+  type: AccountType;
+  current_balance?: number;
+}
+
+export interface CreateTransactionInput {
+  account_id: string;
+  category_id: string;
+  person_id?: string;
   description: string;
   amount: number;
-  date: string;
-  category: string;
-  method: string;
-  type: "income" | "expense";
-  status: "Completado" | "Pendiente";
-}
-
-export interface Account {
-  id: string;
-  name: string;
-  type: "Sueldo" | "Efectivo" | "Ahorro";
-  currentBalance: number;
-  status: "active" | "inactive";
-  createdAt: Date;
-}
-
-export interface Transaction {
-  id: string;
-  date: Date;
-  account: string;
-  person: "Ivett" | "Alex";
-  category: string;
-  type: "income" | "expense";
-  amount: number;
+  type: TransactionType;
+  payment_method?: string;
+  status?: TransactionStatus;
+  date?: string;
   note?: string;
 }
 
-export interface Category {
-  id: string;
+export interface CreateBudgetInput {
+  category_id: string;
+  month: string; // YYYY-MM format
+  monthly_limit: number;
+}
+
+export interface CreateSavingsGoalInput {
   name: string;
-  type: "income" | "expense" | "both";
-  icon: string;
-}
-
-export interface Budget {
-  id: string;
-  category: string;
-  month: string;
-  monthlyLimit: number;
-  spent: number;
-  status: "ok" | "warning" | "exceeded";
-}
-
-export interface FinanceDashboardData {
-  stats: FinanceStat[];
-  accounts: AccountSummary[];
-  budgets: BudgetCategory[];
-  goals: GoalSummary[];
-  transactions: FinanceTransaction[];
-}
-
-export interface SavingsGoal {
-  id: string;
-  name: string;
-  description: string;
+  description?: string;
   target: number;
-  accumulated: number;
-  dueDate: string;
-  priority: "Alta" | "Media" | "Baja";
-  icon: string;
+  due_date?: string;
+  priority?: PriorityLevel;
+  icon?: string;
+}
+
+export interface AssignFundsToGoalInput {
+  goal_id: string;
+  account_id: string;
+  amount: number;
+  date?: string;
+  note?: string;
+}
+
+// ============================================================================
+// EXTENDED TYPES (entities with joined data for UI)
+// ============================================================================
+
+export interface TransactionWithDetails extends Transaction {
+  account: Pick<Account, 'name' | 'type'>;
+  category: Pick<Category, 'name' | 'icon' | 'type'>;
+  person?: Pick<Person, 'name'>;
+}
+
+export interface BudgetWithCategory extends Budget {
+  category: Pick<Category, 'name' | 'icon'>;
+}
+
+export interface SavingsGoalWithTransactions extends SavingsGoal {
+  transactions: SavingsTransaction[];
 }

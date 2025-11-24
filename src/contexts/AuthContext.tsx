@@ -2,6 +2,8 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabaseClient";
+import type { User as DBUser } from "@/features/finanzas/types";
 
 interface User {
   id: string;
@@ -26,85 +28,123 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
 
-  // Verificar si hay sesión guardada al cargar
+  // Verificar sesión de Supabase al cargar
   useEffect(() => {
-    const savedUser = localStorage.getItem("user");
-    if (savedUser) {
-      setUser(JSON.parse(savedUser));
-    }
-    setIsLoading(false);
+    // Obtener sesión actual
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session?.user) {
+        loadUserProfile(session.user.id);
+      } else {
+        setIsLoading(false);
+      }
+    });
+
+    // Escuchar cambios en la autenticación
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) {
+        loadUserProfile(session.user.id);
+      } else {
+        setUser(null);
+        setIsLoading(false);
+      }
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
-  const login = async (email: string, password: string): Promise<boolean> => {
-    // Simulación de login - en producción sería una llamada API
-    setIsLoading(true);
-    
-    // Simulamos delay de red
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+  // Cargar perfil del usuario desde la tabla users
+  const loadUserProfile = async (userId: string) => {
+    const { data, error } = await supabase
+      .from("users")
+      .select("*")
+      .eq("id", userId)
+      .single();
 
-    // Usuario de prueba predefinido
-    if (email === "prueba@nido.com" && password === "123456") {
-      const testUser: User = {
-        id: "test-user-001",
-        name: "Usuario Prueba",
-        email: "prueba@nido.com",
-        avatar: "UP",
-      };
-
-      setUser(testUser);
-      localStorage.setItem("user", JSON.stringify(testUser));
-      setIsLoading(false);
-      return true;
+    if (data && !error) {
+      setUser({
+        id: data.id,
+        name: data.name,
+        email: data.email,
+        avatar: data.avatar || undefined,
+      });
     }
-
-    // Validación genérica para otros usuarios
-    if (email && password.length >= 6) {
-      const mockUser: User = {
-        id: "1",
-        name: email.split("@")[0],
-        email: email,
-        avatar: email.substring(0, 2).toUpperCase(),
-      };
-
-      setUser(mockUser);
-      localStorage.setItem("user", JSON.stringify(mockUser));
-      setIsLoading(false);
-      return true;
-    }
-
     setIsLoading(false);
-    return false;
+  };
+
+  const login = async (email: string, password: string): Promise<boolean> => {
+    setIsLoading(true);
+
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (error) {
+        console.error("Error en login:", error.message);
+        setIsLoading(false);
+        return false;
+      }
+
+      if (data.user) {
+        await loadUserProfile(data.user.id);
+        return true;
+      }
+
+      setIsLoading(false);
+      return false;
+    } catch (error) {
+      console.error("Error inesperado en login:", error);
+      setIsLoading(false);
+      return false;
+    }
   };
 
   const register = async (name: string, email: string, password: string): Promise<boolean> => {
-    // Simulación de registro - en producción sería una llamada API
     setIsLoading(true);
 
-    // Simulamos delay de red
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    try {
+      // 1. Crear usuario en Supabase Auth
+      const { data: authData, error: authError } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            name, // Metadata para el trigger
+          },
+        },
+      });
 
-    // Validación simple para demo
-    if (name && email && password.length >= 6) {
-      const mockUser: User = {
-        id: Date.now().toString(),
-        name: name,
-        email: email,
-        avatar: name.substring(0, 2).toUpperCase(),
-      };
+      if (authError) {
+        console.error("Error en registro:", authError.message);
+        setIsLoading(false);
+        return false;
+      }
 
-      setUser(mockUser);
-      localStorage.setItem("user", JSON.stringify(mockUser));
-      setIsLoading(false);
+      if (!authData.user) {
+        setIsLoading(false);
+        return false;
+      }
+
+      // 2. El trigger handle_new_user automáticamente crea el registro en public.users
+      // Esperamos un momento para que el trigger se ejecute
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
+      // 3. Cargar el perfil creado
+      await loadUserProfile(authData.user.id);
       return true;
+    } catch (error) {
+      console.error("Error inesperado en registro:", error);
+      setIsLoading(false);
+      return false;
     }
-
-    setIsLoading(false);
-    return false;
   };
 
-  const logout = () => {
+  const logout = async () => {
+    await supabase.auth.signOut();
     setUser(null);
-    localStorage.removeItem("user");
     router.push("/login");
   };
 
