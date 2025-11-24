@@ -2,15 +2,17 @@
 
 import { ReactNode, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   FinanzasSidebar,
-  FinanzasSidebarFooter,
   FinanzasSidebarItem,
   Topbar,
   useSidebar,
   SidebarProvider,
 } from "@/features/finanzas";
+import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
+import { useAuth } from "@/contexts";
 
 interface FinanzasLayoutProps {
   children: ReactNode;
@@ -64,7 +66,14 @@ function LayoutContent({
 
 export function FinanzasLayout({ children }: FinanzasLayoutProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const { logout } = useAuth();
+
+  const handleLogout = () => {
+    logout();
+    router.push("/login");
+  };
 
   const normalizedPath = useMemo(() => {
     if (!pathname) return "";
@@ -80,11 +89,16 @@ export function FinanzasLayout({ children }: FinanzasLayoutProps) {
         chevronLeftIcon={iconsMap.chevronLeft}
         chevronRightIcon={iconsMap.chevronRight}
         footer={
-          <FinanzasSidebarFooter
-            avatar="AO"
-            name="Alejandro Oramas"
-            email="alejandro@email.com"
-          />
+          <div className="border-t border-slate-200 dark:border-gray-800 px-4 py-4">
+            <div className="flex items-center p-3 rounded-lg cursor-pointer transition-colors duration-200 hover:bg-slate-200 dark:hover:bg-sky-950/70" onClick={handleLogout}>
+              <div className="w-5 h-5 flex items-center justify-center shrink-0">
+                <Icon name={iconsMap.arrowLeft} size={20} className="text-slate-700 dark:text-white" />
+              </div>
+              <span className={`text-sm font-mono whitespace-nowrap transition-all duration-200 overflow-hidden text-slate-700 dark:text-white ${sidebarOpen ? 'opacity-100 w-auto ml-3' : 'opacity-0 w-0'}`}>
+                Cerrar Sesión
+              </span>
+            </div>
+          </div>
         }
       >
         {navItems.map((item) => (

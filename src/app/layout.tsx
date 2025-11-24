@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Roboto } from "next/font/google";
 import { metadata as siteMetadata } from "@/config";
-import { ThemeProvider } from "@/contexts";
+import { ThemeProvider, AuthProvider } from "@/contexts";
+import { AuthGuard } from "@/components/AuthGuard";
 import "./globals.css";
 
 const roboto = Roboto({
@@ -26,8 +27,13 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body
         className={`${roboto.variable} ${geistMono.variable} antialiased`}
+        suppressHydrationWarning
       >
-        <ThemeProvider>{children}</ThemeProvider>
+        <AuthProvider>
+          <ThemeProvider>
+            <AuthGuard>{children}</AuthGuard>
+          </ThemeProvider>
+        </AuthProvider>
       </body>
     </html>
   );
