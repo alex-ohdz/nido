@@ -103,6 +103,8 @@ export interface FinanceStat {
   value: number;
   percentage?: number;
   trend?: 'up' | 'down';
+  icon?: string;
+  color?: string;
 }
 
 export interface AccountSummary {

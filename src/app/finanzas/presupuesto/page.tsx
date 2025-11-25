@@ -1,51 +1,51 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BudgetCard } from "@/features/finanzas";
-import { mockBudgets, mockCategories } from "@/features/finanzas/data";
-import type { Budget } from "@/features/finanzas/types";
+import { getBudgets, updateBudget } from "@/features/finanzas/api/budgets";
+import { getCategories } from "@/features/finanzas/api/categories";
+import { useAuth } from "@/contexts/AuthContext";
+import type { Budget, Category } from "@/features/finanzas/types";
 
 export default function FinanzasPresupuestoPage() {
-  const [budgets, setBudgets] = useState<Budget[]>(mockBudgets);
+  const { user } = useAuth();
+  const [budgets, setBudgets] = useState<Budget[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const handleUpdateBudgetLimit = (budgetId: string, newLimit: number) => {
-    setBudgets(
-      budgets.map((b) =>
-        b.id === budgetId
-          ? {
-              ...b,
-              monthlyLimit: newLimit,
-              status:
-                newLimit === 0
-                  ? "ok"
-                  : b.spent > newLimit * 0.75
-                    ? b.spent > newLimit
-                      ? "exceeded"
-                      : "warning"
-                    : "ok",
-            }
-          : b
-      )
-    );
+  useEffect(() => {
+    if (user) {
+      loadData();
+    }
+  }, [user]);
+
+  const loadData = async () => {
+    if (!user) return;
+    setLoading(true);
+    const [budgetData, catData] = await Promise.all([
+      getBudgets(user.id),
+      getCategories(user.id),
+    ]);
+    if (budgetData) setBudgets(budgetData);
+    if (catData) setCategories(catData);
+    setLoading(false);
+  };
+
+  const handleUpdateBudgetLimit = async (budgetId: string, newLimit: number) => {
+    if (!user) return;
+    const success = await updateBudget(budgetId, { monthly_limit: newLimit });
+    if (success) {
+      await loadData();
+    }
   };
 
   const handleDuplicatePreviousMonth = () => {
-    const now = new Date();
-    const newMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-
-    const newBudgets = budgets.map((b) => ({
-      ...b,
-      id: `${b.id}-${newMonth}`,
-      month: newMonth,
-      spent: 0,
-      status: "ok" as const,
-    }));
-
-    setBudgets([...budgets, ...newBudgets]);
+    // TODO: Implementar duplicación de presupuestos del mes anterior
+    console.log("Duplicar mes anterior - próximamente");
   };
 
   const formatCurrency = (amount: number) => {
@@ -55,7 +55,7 @@ export default function FinanzasPresupuestoPage() {
     }).format(amount);
   };
 
-  const totalLimit = budgets.reduce((sum, b) => sum + b.monthlyLimit, 0);
+  const totalLimit = budgets.reduce((sum, b) => sum + b.monthly_limit, 0);
   const totalSpent = budgets.reduce((sum, b) => sum + b.spent, 0);
   const totalRemaining = totalLimit - totalSpent;
 
@@ -125,7 +125,7 @@ export default function FinanzasPresupuestoPage() {
                   </p>
                   <p className="text-sm text-red-600 dark:text-red-400/80 mt-1">
                     {exceedingBudgets
-                      .map((b) => mockCategories.find((c) => c.id === b.category)?.name)
+                      .map((b) => categories.find((c) => c.id === b.category_id)?.name)
                       .join(", ")}
                   </p>
                 </div>
@@ -147,7 +147,7 @@ export default function FinanzasPresupuestoPage() {
                   </p>
                   <p className="text-sm text-amber-600 dark:text-amber-400/80 mt-1">
                     {warningBudgets
-                      .map((b) => mockCategories.find((c) => c.id === b.category)?.name)
+                      .map((b) => categories.find((c) => c.id === b.category_id)?.name)
                       .join(", ")}
                   </p>
                 </div>
@@ -159,14 +159,20 @@ export default function FinanzasPresupuestoPage() {
 
       {/* Cards de Presupuestos */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {budgets.map((budget) => (
-          <BudgetCard
-            key={budget.id}
-            budget={budget}
-            category={mockCategories.find((c) => c.id === budget.category)}
-            onUpdateLimit={handleUpdateBudgetLimit}
-          />
-        ))}
+        {loading ? (
+          <div className="col-span-full text-center py-8 text-slate-500">Cargando presupuestos...</div>
+        ) : budgets.length === 0 ? (
+          <div className="col-span-full text-center py-8 text-slate-500">No hay presupuestos todavía.</div>
+        ) : (
+          budgets.map((budget) => (
+            <BudgetCard
+              key={budget.id}
+              budget={budget}
+              category={categories.find((c) => c.id === budget.category_id)}
+              onUpdateLimit={handleUpdateBudgetLimit}
+            />
+          ))
+        )}
       </div>
     </div>
   );

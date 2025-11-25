@@ -17,6 +17,13 @@ interface FinanceSummaryProps {
 }
 
 export function FinanceSummary({ stats }: FinanceSummaryProps) {
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("es-ES", {
+      style: "currency",
+      currency: "EUR",
+    }).format(amount);
+  };
+
   return (
     <section className="space-y-6">
       <div>
@@ -26,9 +33,9 @@ export function FinanceSummary({ stats }: FinanceSummaryProps) {
       </div>
 
       <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((stat) => (
+        {stats.map((stat, index) => (
           <Card
-            key={stat.id}
+            key={index}
             className="border-slate-200/70 bg-white/90 dark:border-slate-800 dark:bg-slate-950/60 gap-2"
           >
             <CardHeader className="">
@@ -38,16 +45,16 @@ export function FinanceSummary({ stats }: FinanceSummaryProps) {
                     {stat.label}
                   </CardDescription>
                   <CardTitle className="text-3xl font-semibold text-slate-900 dark:text-white">
-                    {stat.value}
+                    {formatCurrency(stat.value)}
                   </CardTitle>
                 </div>
                 <span
                   className={cn(
                     "rounded-2xl p-3 text-base shadow-sm",
-                    stat.iconColor
+                    stat.color || "bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400"
                   )}
                 >
-                  <Icon name={stat.icon} size={28} />
+                  <Icon name={stat.icon || iconsMap.coins} size={28} />
                 </span>
               </div>
             </CardHeader>
@@ -55,23 +62,18 @@ export function FinanceSummary({ stats }: FinanceSummaryProps) {
               <p
                 className={cn(
                   "flex items-center gap-2 text-sm font-semibold",
-                  stat.trend.isPositive ? "text-emerald-600" : "text-rose-500"
+                  stat.trend === "up" ? "text-emerald-600" : "text-rose-500"
                 )}
               >
                 <Icon
                   name={
-                    stat.trend.isPositive
+                    stat.trend === "up"
                       ? iconsMap.trendUp
                       : iconsMap.trendDown
                   }
                   size={16}
                 />
-                {stat.trend.value}
-                {stat.trend.label ? (
-                  <span className="font-normal text-slate-500 dark:text-slate-400">
-                    {stat.trend.label}
-                  </span>
-                ) : null}
+                {stat.percentage}%
               </p>
             </CardContent>
           </Card>

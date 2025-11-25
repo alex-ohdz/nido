@@ -23,9 +23,9 @@ export function GoalCard({
   const isFullyAchieved = progress >= 100;
 
   const priorityColors = {
-    Alta: "border-red-500 dark:border-red-400",
-    Media: "border-yellow-500 dark:border-yellow-400",
-    Baja: "border-blue-500 dark:border-blue-400",
+    high: "border-red-500 dark:border-red-400",
+    medium: "border-yellow-500 dark:border-yellow-400",
+    low: "border-blue-500 dark:border-blue-400",
   };
 
   const formatCurrency = (amount: number) => {
@@ -120,7 +120,7 @@ export function GoalCard({
       <div className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-slate-700">
         <div className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
           <Icon name={iconsMap.calendar} size={16} />
-          <span>{goal.dueDate}</span>
+          <span>{goal.due_date || "Sin fecha"}</span>
         </div>
         <button
           onClick={() => onAssignFunds(goal.id)}

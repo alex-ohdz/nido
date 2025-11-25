@@ -32,43 +32,44 @@ export function BudgetProgressList({ budgets }: BudgetProgressListProps) {
       </CardHeader>
       <CardContent className="space-y-6">
         {budgets.map((budget) => {
-          const progress = Math.min(100, Math.round((budget.spent / budget.limit) * 100));
+          const progress = Math.min(100, Math.round((budget.spent / budget.allocated) * 100));
           return (
             <div key={budget.id} className="space-y-3">
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <p className="font-medium text-slate-900 dark:text-white">
-                    {budget.name}
+                    {budget.category}
                   </p>
                   <p className="text-sm text-slate-500 dark:text-slate-400">
-                    {formatCurrency(budget.spent)} de {formatCurrency(budget.limit)}
+                    {formatCurrency(budget.spent)} de {formatCurrency(budget.allocated)}
                   </p>
                 </div>
                 <p
                   className={cn(
                     "text-sm font-semibold",
-                    budget.trend.isPositive
-                      ? "text-emerald-600"
-                      : "text-rose-500"
+                    budget.status === "exceeded"
+                      ? "text-rose-500"
+                      : budget.status === "warning"
+                      ? "text-amber-500"
+                      : "text-emerald-600"
                   )}
                 >
-                  {budget.trend.value}
+                  {budget.remaining < 0 ? `-${formatCurrency(Math.abs(budget.remaining))}` : formatCurrency(budget.remaining)}
                 </p>
               </div>
               <div className="h-2.5 w-full rounded-full bg-slate-100 dark:bg-slate-800">
                 <div
                   className={cn(
-                    "h-full rounded-full bg-gradient-to-r",
-                    budget.barColor
+                    "h-full rounded-full",
+                    budget.status === "exceeded"
+                      ? "bg-rose-500"
+                      : budget.status === "warning"
+                      ? "bg-amber-500"
+                      : "bg-emerald-500"
                   )}
                   style={{ width: `${progress}%` }}
                 />
               </div>
-              {budget.trend.label ? (
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {budget.trend.label}
-                </p>
-              ) : null}
             </div>
           );
         })}

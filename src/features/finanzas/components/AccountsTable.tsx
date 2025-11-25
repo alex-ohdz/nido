@@ -11,9 +11,11 @@ interface AccountsTableProps {
 }
 
 const accountTypeIcons = {
-  Sueldo: iconsMap.finance,
-  Efectivo: iconsMap.receipt,
-  Ahorro: iconsMap.savings,
+  bank: iconsMap.finance,
+  cash: iconsMap.receipt,
+  savings: iconsMap.savings,
+  credit_card: iconsMap.creditCard,
+  wallet: iconsMap.other,
 };
 
 export function AccountsTable({ accounts, onEdit, onDelete }: AccountsTableProps) {
@@ -71,7 +73,7 @@ export function AccountsTable({ accounts, onEdit, onDelete }: AccountsTableProps
               </td>
               <td className="py-4 px-4 text-right">
                 <span className="font-semibold text-slate-900 dark:text-slate-100">
-                  {formatCurrency(account.currentBalance)}
+                  {formatCurrency(account.current_balance)}
                 </span>
               </td>
               <td className="py-4 px-4 text-center">
