@@ -1,20 +1,47 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
 import { GoalCard, AssignFundsModal } from "@/features/finanzas";
-import { mockSavingsGoals, mockAccounts } from "@/features/finanzas/data";
+import { getSavingsGoals, addFundsToGoal, updateSavingsGoal, deleteSavingsGoal } from "@/features/finanzas/api/goals";
+import { getAccounts, getTotalBalance } from "@/features/finanzas/api/accounts";
+import { useAuth } from "@/contexts/AuthContext";
 import type { SavingsGoal } from "@/features/finanzas/types";
 
 export default function FinanzasAhorrosPage() {
-  const [goals, setGoals] = useState<SavingsGoal[]>(mockSavingsGoals);
+  const { user } = useAuth();
+  const [goals, setGoals] = useState<SavingsGoal[]>([]);
+  const [totalBalance, setTotalBalance] = useState<number>(0);
+  const [accounts, setAccounts] = useState<any[]>([]);
   const [completedGoals, setCompletedGoals] = useState<Set<string>>(new Set());
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState<SavingsGoal | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  // Calcular saldo disponible de la hucha
-  const totalBalance = mockAccounts.reduce((sum, acc) => sum + acc.currentBalance, 0);
+  useEffect(() => {
+    if (user) {
+      loadData();
+    }
+  }, [user]);
+
+  const loadData = async () => {
+    if (!user) return;
+    setLoading(true);
+    const [goalsData, balance, accountsData] = await Promise.all([
+      getSavingsGoals(user.id),
+      getTotalBalance(user.id),
+      getAccounts(user.id)
+    ]);
+    if (goalsData) {
+      setGoals(goalsData);
+      const completed = new Set(goalsData.filter(g => g.completed).map(g => g.id));
+      setCompletedGoals(completed);
+    }
+    if (balance !== null) setTotalBalance(balance);
+    if (accountsData) setAccounts(accountsData);
+    setLoading(false);
+  };
 
   const handleAssignFunds = (goalId: string) => {
     const goal = goals.find((g) => g.id === goalId);
@@ -24,23 +51,44 @@ export default function FinanzasAhorrosPage() {
     }
   };
 
-  const handleSubmitFunds = (goalId: string, amount: number) => {
-    setGoals(goals.map((g) => (g.id === goalId ? { ...g, accumulated: g.accumulated + amount } : g)));
-  };
-
-  const handleToggleComplete = (goalId: string) => {
-    const newCompleted = new Set(completedGoals);
-    if (newCompleted.has(goalId)) {
-      newCompleted.delete(goalId);
-    } else {
-      newCompleted.add(goalId);
+  const handleSubmitFunds = async (goalId: string, amount: number) => {
+    if (!user || accounts.length === 0) return;
+    // Use first active account or wallet/savings account
+    const defaultAccount = accounts.find(a => a.type === 'wallet' || a.type === 'savings') || accounts[0];
+    const success = await addFundsToGoal(user.id, goalId, defaultAccount.id, amount);
+    if (success) {
+      await loadData();
     }
-    setCompletedGoals(newCompleted);
   };
 
-  const handleDeleteGoal = (goalId: string) => {
-    setGoals(goals.filter((g) => g.id !== goalId));
-    setCompletedGoals(new Set([...completedGoals].filter((id) => id !== goalId)));
+  const handleToggleComplete = async (goalId: string) => {
+    if (!user) return;
+    const goal = goals.find(g => g.id === goalId);
+    if (!goal) return;
+    
+    const newCompleted = !goal.completed;
+    const success = await updateSavingsGoal(goalId, { completed: newCompleted });
+    
+    if (success) {
+      const newCompletedSet = new Set(completedGoals);
+      if (newCompleted) {
+        newCompletedSet.add(goalId);
+      } else {
+        newCompletedSet.delete(goalId);
+      }
+      setCompletedGoals(newCompletedSet);
+      await loadData();
+    }
+  };
+
+  const handleDeleteGoal = async (goalId: string) => {
+    if (!user) return;
+    try {
+      await deleteSavingsGoal(goalId);
+      await loadData();
+    } catch (error) {
+      console.error('Error deleting goal:', error);
+    }
   };
 
   const formatCurrency = (amount: number) => {
@@ -113,7 +161,11 @@ export default function FinanzasAhorrosPage() {
       {/* Objetivos */}
       <div>
         <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">Mis Objetivos</h2>
-        {goals.length === 0 ? (
+        {loading ? (
+          <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-12 text-center">
+            <p className="text-slate-600 dark:text-slate-400">Cargando objetivos...</p>
+          </div>
+        ) : goals.length === 0 ? (
           <div className="bg-white dark:bg-slate-800 rounded-lg border-2 border-dashed border-slate-300 dark:border-slate-600 p-12 text-center">
             <Icon
               name={iconsMap.goal}

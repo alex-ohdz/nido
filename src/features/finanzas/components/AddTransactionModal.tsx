@@ -31,13 +31,19 @@ export function AddTransactionModal({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSubmit({
-      date: new Date(date),
-      account,
-      person,
-      category,
+      user_id: "mock-user",
+      date,
+      account_id: account,
+      person_id: person,
+      category_id: category,
       type,
       amount: parseFloat(amount),
-      note: note || undefined,
+      description: "",
+      payment_method: null,
+      status: "completed",
+      note: note || null,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
     });
     // Reset form
     setDate(new Date().toISOString().split("T")[0]);

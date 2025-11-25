@@ -8,7 +8,7 @@ import type { Account } from "../types";
 interface AddAccountModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (account: Omit<Account, "id" | "createdAt">) => void;
+  onSubmit: (account: Omit<Account, "id" | "created_at" | "updated_at" | "user_id">) => void;
   initialData?: Account;
 }
 
@@ -19,7 +19,7 @@ export function AddAccountModal({
   initialData,
 }: AddAccountModalProps) {
   const [name, setName] = useState("");
-  const [type, setType] = useState<"Sueldo" | "Efectivo" | "Ahorro">("Sueldo");
+  const [type, setType] = useState<"bank" | "cash" | "credit_card" | "wallet" | "savings">("bank");
   const [currentBalance, setCurrentBalance] = useState("");
   const [status, setStatus] = useState<"active" | "inactive">("active");
 
@@ -27,11 +27,11 @@ export function AddAccountModal({
     if (initialData) {
       setName(initialData.name);
       setType(initialData.type);
-      setCurrentBalance(initialData.currentBalance.toString());
+      setCurrentBalance(initialData.current_balance.toString());
       setStatus(initialData.status);
     } else {
       setName("");
-      setType("Sueldo");
+      setType("bank");
       setCurrentBalance("");
       setStatus("active");
     }
@@ -42,7 +42,7 @@ export function AddAccountModal({
     onSubmit({
       name,
       type,
-      currentBalance: parseFloat(currentBalance),
+      current_balance: parseFloat(currentBalance),
       status,
     });
     onClose();
@@ -86,12 +86,14 @@ export function AddAccountModal({
             </label>
             <select
               value={type}
-              onChange={(e) => setType(e.target.value as "Sueldo" | "Efectivo" | "Ahorro")}
+              onChange={(e) => setType(e.target.value as "bank" | "cash" | "credit_card" | "wallet" | "savings")}
               className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
             >
-              <option value="Sueldo">Sueldo</option>
-              <option value="Efectivo">Efectivo</option>
-              <option value="Ahorro">Ahorro</option>
+              <option value="bank">Cuenta Bancaria</option>
+              <option value="cash">Efectivo</option>
+              <option value="savings">Ahorros</option>
+              <option value="credit_card">Tarjeta de Crédito</option>
+              <option value="wallet">Monedero Digital</option>
             </select>
           </div>
 

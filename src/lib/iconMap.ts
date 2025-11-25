@@ -46,7 +46,7 @@ export const iconsMap = {
   add: "lucide:plus",
   remove: "lucide:minus",
   edit: "lucide:pencil",
-  delete: "fa-solid:trash-can",
+  delete: "lucide:trash-2",
   search: "lucide:search",
   close: "lucide:x",
   download: "lucide:download",

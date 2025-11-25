@@ -15,10 +15,10 @@ interface GoalsOverviewProps {
 }
 
 const priorityColor: Record<GoalSummary["priority"], string> = {
-  Alta: "bg-rose-100 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300",
-  Media:
+  high: "bg-rose-100 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300",
+  medium:
     "bg-amber-100 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300",
-  Baja: "bg-slate-100 text-slate-600 dark:bg-slate-500/10 dark:text-slate-300",
+  low: "bg-slate-100 text-slate-600 dark:bg-slate-500/10 dark:text-slate-300",
 };
 
 const formatCurrency = (value: number) =>
@@ -39,7 +39,7 @@ export function GoalsOverview({ goals }: GoalsOverviewProps) {
       </CardHeader>
       <CardContent className="space-y-5">
         {goals.map((goal) => {
-          const progress = Math.min(100, Math.round((goal.saved / goal.target) * 100));
+          const progress = Math.min(100, Math.round((goal.accumulated / goal.target) * 100));
           return (
             <div
               key={goal.id}
@@ -50,9 +50,6 @@ export function GoalsOverview({ goals }: GoalsOverviewProps) {
                   <p className="text-base font-semibold text-slate-900 dark:text-white">
                     {goal.name}
                   </p>
-                  <p className="text-sm text-slate-500 dark:text-slate-400">
-                    {goal.description}
-                  </p>
                 </div>
                 <Badge className={priorityColor[goal.priority]}>
                   {goal.priority}
@@ -60,18 +57,18 @@ export function GoalsOverview({ goals }: GoalsOverviewProps) {
               </div>
               <div className="mt-4 space-y-2">
                 <div className="flex items-center justify-between text-sm text-slate-500 dark:text-slate-400">
-                  <span>{formatCurrency(goal.saved)}</span>
+                  <span>{formatCurrency(goal.accumulated)}</span>
                   <span>{formatCurrency(goal.target)}</span>
                 </div>
                 <div className="h-2.5 w-full rounded-full bg-slate-100 dark:bg-slate-800">
                   <div
-                    className={`h-full rounded-full bg-gradient-to-r ${goal.accent}`}
+                    className="h-full rounded-full bg-blue-500"
                     style={{ width: `${progress}%` }}
                   />
                 </div>
                 <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                   <span>{progress}% completado</span>
-                  <span>{goal.dueDate}</span>
+                  <span>{goal.dueDate || "Sin fecha"}</span>
                 </div>
               </div>
             </div>

@@ -1,32 +1,70 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
-
-interface Settings {
-  currency: string;
-  cycle: "monthly" | "weekly";
-  autoCloseMonth: boolean;
-  carryOverSurplus: boolean;
-  language: "es" | "en";
-  theme: "light" | "dark" | "auto";
-}
+import { useAuth } from "@/contexts/AuthContext";
+import { getUserSettings, updateCurrency, updateTheme, updateLanguage } from "@/features/finanzas/api/settings";
+import type { Settings } from "@/features/finanzas/types";
 
 export default function FinanzasConfiguracionPage() {
+  const { user } = useAuth();
   const [settings, setSettings] = useState<Settings>({
+    id: "",
+    user_id: "",
     currency: "EUR",
-    cycle: "monthly",
-    autoCloseMonth: false,
-    carryOverSurplus: true,
+    budget_cycle: "monthly",
     language: "es",
     theme: "auto",
+    auto_categorize: false,
+    notification_email: true,
+    notification_push: true,
+    created_at: "",
+    updated_at: ""
   });
+  const [loading, setLoading] = useState(true);
 
-  const handleSave = () => {
-    console.log("Configuración guardada:", settings);
-    alert("Cambios guardados correctamente");
+  useEffect(() => {
+    if (user) {
+      loadSettings();
+    }
+  }, [user]);
+
+  const loadSettings = async () => {
+    if (!user) return;
+    setLoading(true);
+    const userSettings = await getUserSettings(user.id);
+    if (userSettings) {
+      setSettings(userSettings);
+    }
+    setLoading(false);
   };
+
+  const handleSave = async () => {
+    if (!user) return;
+    
+    const updates = await Promise.all([
+      updateCurrency(user.id, settings.currency as "EUR" | "USD" | "GBP" | "MXN"),
+      updateTheme(user.id, settings.theme),
+      updateLanguage(user.id, settings.language)
+    ]);
+
+    if (updates.every(u => u)) {
+      alert("Cambios guardados correctamente");
+    } else {
+      alert("Error al guardar algunos cambios");
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="text-center p-12">
+          <p className="text-slate-600 dark:text-slate-400">Cargando configuración...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -90,11 +128,11 @@ export default function FinanzasConfiguracionPage() {
                 Ciclo de Presupuesto
               </label>
               <select
-                value={settings.cycle}
+                value={settings.budget_cycle}
                 onChange={(e) =>
                   setSettings({
                     ...settings,
-                    cycle: e.target.value as "monthly" | "weekly",
+                    budget_cycle: e.target.value as "monthly" | "weekly",
                   })
                 }
                 className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -141,25 +179,25 @@ export default function FinanzasConfiguracionPage() {
         <div className="p-6 space-y-4">
           <div className="flex items-center justify-between p-4 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
             <div>
-              <p className="font-medium text-slate-900 dark:text-white">Cierre automático de mes</p>
+              <p className="font-medium text-slate-900 dark:text-white">Categorización automática</p>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Cerrar presupuestos automáticamente al final del mes
+                Sugerir categorías basadas en el histórico
               </p>
             </div>
             <button
               onClick={() =>
                 setSettings({
                   ...settings,
-                  autoCloseMonth: !settings.autoCloseMonth,
+                  auto_categorize: !settings.auto_categorize,
                 })
               }
               className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                settings.autoCloseMonth ? "bg-blue-600" : "bg-slate-300 dark:bg-slate-600"
+                settings.auto_categorize ? "bg-blue-600" : "bg-slate-300 dark:bg-slate-600"
               }`}
             >
               <span
                 className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                  settings.autoCloseMonth ? "translate-x-6" : "translate-x-1"
+                  settings.auto_categorize ? "translate-x-6" : "translate-x-1"
                 }`}
               />
             </button>
@@ -167,25 +205,25 @@ export default function FinanzasConfiguracionPage() {
 
           <div className="flex items-center justify-between p-4 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
             <div>
-              <p className="font-medium text-slate-900 dark:text-white">Arrastre de sobrantes</p>
+              <p className="font-medium text-slate-900 dark:text-white">Notificaciones por email</p>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Transferir sobrantes a la hucha automáticamente
+                Recibir alertas de presupuestos y metas por correo
               </p>
             </div>
             <button
               onClick={() =>
                 setSettings({
                   ...settings,
-                  carryOverSurplus: !settings.carryOverSurplus,
+                  notification_email: !settings.notification_email,
                 })
               }
               className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                settings.carryOverSurplus ? "bg-blue-600" : "bg-slate-300 dark:bg-slate-600"
+                settings.notification_email ? "bg-blue-600" : "bg-slate-300 dark:bg-slate-600"
               }`}
             >
               <span
                 className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                  settings.carryOverSurplus ? "translate-x-6" : "translate-x-1"
+                  settings.notification_email ? "translate-x-6" : "translate-x-1"
                 }`}
               />
             </button>

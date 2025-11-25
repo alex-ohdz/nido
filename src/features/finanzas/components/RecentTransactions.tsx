@@ -15,10 +15,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { FinanceTransaction } from "../types";
+import type { Transaction } from "../types";
 
 interface RecentTransactionsProps {
-  transactions: FinanceTransaction[];
+  transactions: Transaction[];
 }
 
 const formatCurrency = (value: number) =>
@@ -53,12 +53,12 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
                 <TableCell className="font-medium text-slate-900 dark:text-white">
                   {transaction.description}
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {transaction.date}
+                    {new Date(transaction.date).toLocaleDateString("es-ES")}
                   </p>
                 </TableCell>
-                <TableCell>{transaction.category}</TableCell>
+                <TableCell>{transaction.category_id}</TableCell>
                 <TableCell className="text-slate-500 dark:text-slate-400">
-                  {transaction.method}
+                  {transaction.payment_method || "-"}
                 </TableCell>
                 <TableCell
                   className={`text-right font-semibold ${
@@ -67,15 +67,17 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
                       : "text-rose-500"
                   }`}
                 >
-                  {transaction.type === "income" ? "" : "-"}
+                  {transaction.type === "income" ? "+" : "-"}
                   {formatCurrency(Math.abs(transaction.amount))}
                 </TableCell>
                 <TableCell className="text-right">
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                      transaction.status === "Completado"
+                      transaction.status === "completed"
                         ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"
-                        : "bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300"
+                        : transaction.status === "pending"
+                        ? "bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300"
+                        : "bg-slate-100 text-slate-700 dark:bg-slate-500/10 dark:text-slate-300"
                     }`}
                   >
                     {transaction.status}

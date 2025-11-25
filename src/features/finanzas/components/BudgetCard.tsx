@@ -13,7 +13,7 @@ interface BudgetCardProps {
 
 export function BudgetCard({ budget, category, onUpdateLimit }: BudgetCardProps) {
   const [isEditing, setIsEditing] = useState(false);
-  const [newLimit, setNewLimit] = useState(budget.monthlyLimit.toString());
+  const [newLimit, setNewLimit] = useState(budget.monthly_limit.toString());
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("es-ES", {
@@ -22,8 +22,8 @@ export function BudgetCard({ budget, category, onUpdateLimit }: BudgetCardProps)
     }).format(amount);
   };
 
-  const percentage = budget.monthlyLimit > 0 ? (budget.spent / budget.monthlyLimit) * 100 : 0;
-  const remaining = budget.monthlyLimit - budget.spent;
+  const percentage = budget.monthly_limit > 0 ? (budget.spent / budget.monthly_limit) * 100 : 0;
+  const remaining = budget.monthly_limit - budget.spent;
 
   const handleSave = () => {
     const limit = parseFloat(newLimit);
@@ -34,7 +34,7 @@ export function BudgetCard({ budget, category, onUpdateLimit }: BudgetCardProps)
   };
 
   const handleCancel = () => {
-    setNewLimit(budget.monthlyLimit.toString());
+    setNewLimit(budget.monthly_limit.toString());
     setIsEditing(false);
   };
 
@@ -130,7 +130,7 @@ export function BudgetCard({ budget, category, onUpdateLimit }: BudgetCardProps)
             <div>
               <div className="text-sm text-slate-600 dark:text-slate-400">Límite</div>
               <div className="text-2xl font-semibold text-slate-900 dark:text-white">
-                {formatCurrency(budget.monthlyLimit)}
+                {formatCurrency(budget.monthly_limit)}
               </div>
             </div>
             <div className="text-right">

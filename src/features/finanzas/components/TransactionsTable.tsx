@@ -29,7 +29,7 @@ export function TransactionsTable({
     }).format(amount);
   };
 
-  const formatDate = (date: Date) => {
+  const formatDate = (date: string) => {
     return new Date(date).toLocaleDateString("es-ES", {
       day: "2-digit",
       month: "short",
@@ -46,26 +46,25 @@ export function TransactionsTable({
     }
 
     // Filtro por categoría
-    if (filters.category !== "all" && tx.category !== filters.category) {
+    if (filters.category !== "all" && tx.category_id !== filters.category) {
       return false;
     }
 
     // Filtro por persona
-    if (filters.person !== "all" && tx.person !== filters.person) {
+    if (filters.person !== "all" && tx.person_id !== filters.person) {
       return false;
     }
 
     // Filtro por texto de búsqueda
     if (filters.searchText) {
       const searchLower = filters.searchText.toLowerCase();
-      const category = categories.find((c) => c.id === tx.category);
-      const account = accounts.find((a) => a.id === tx.account);
+      const category = categories.find((c) => c.id === tx.category_id);
+      const account = accounts.find((a) => a.id === tx.account_id);
       
       const matchesSearch =
         category?.name.toLowerCase().includes(searchLower) ||
         account?.name.toLowerCase().includes(searchLower) ||
-        tx.note?.toLowerCase().includes(searchLower) ||
-        tx.person.toLowerCase().includes(searchLower);
+        tx.note?.toLowerCase().includes(searchLower);
 
       if (!matchesSearch) return false;
     }
@@ -110,8 +109,8 @@ export function TransactionsTable({
             </tr>
           ) : (
             filteredTransactions.map((tx) => {
-              const category = categories.find((c) => c.id === tx.category);
-              const account = accounts.find((a) => a.id === tx.account);
+              const category = categories.find((c) => c.id === tx.category_id);
+              const account = accounts.find((a) => a.id === tx.account_id);
 
               return (
                 <tr
@@ -126,7 +125,7 @@ export function TransactionsTable({
                   </td>
                   <td className="py-4 px-4">
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                      {tx.person}
+                      {tx.person_id || "-"}
                     </span>
                   </td>
                   <td className="py-4 px-4 text-sm text-slate-900 dark:text-slate-100">
