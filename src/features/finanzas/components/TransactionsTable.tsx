@@ -14,6 +14,8 @@ interface TransactionsTableProps {
     person: string;
     searchText: string;
   };
+  onEdit?: (transaction: Transaction) => void;
+  onDelete?: (transactionId: string) => void;
 }
 
 export function TransactionsTable({
@@ -21,6 +23,8 @@ export function TransactionsTable({
   categories,
   accounts,
   filters,
+  onEdit,
+  onDelete,
 }: TransactionsTableProps) {
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("es-ES", {
@@ -72,6 +76,19 @@ export function TransactionsTable({
     return true;
   });
 
+  // Ordenar transacciones: salarios recurrentes primero, luego por fecha
+  const sortedTransactions = [...filteredTransactions].sort((a, b) => {
+    const aIsRecurringSalary = a.note?.includes("[RECURRING_SALARY]") ?? false;
+    const bIsRecurringSalary = b.note?.includes("[RECURRING_SALARY]") ?? false;
+    
+    // Si uno es salario recurrente y el otro no, el salario va primero
+    if (aIsRecurringSalary && !bIsRecurringSalary) return -1;
+    if (!aIsRecurringSalary && bIsRecurringSalary) return 1;
+    
+    // Si ambos son o no son salarios recurrentes, ordenar por fecha (más reciente primero)
+    return new Date(b.date).getTime() - new Date(a.date).getTime();
+  });
+
   return (
     <div className="overflow-x-auto">
       <table className="w-full">
@@ -98,27 +115,46 @@ export function TransactionsTable({
             <th className="text-left py-3 px-4 text-sm font-medium text-slate-600 dark:text-slate-400">
               Nota
             </th>
+            {(onEdit || onDelete) && (
+              <th className="text-center py-3 px-4 text-sm font-medium text-slate-600 dark:text-slate-400">
+                Acciones
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
-          {filteredTransactions.length === 0 ? (
+          {sortedTransactions.length === 0 ? (
             <tr>
-              <td colSpan={7} className="py-8 text-center text-slate-500 dark:text-slate-400">
+              <td colSpan={onEdit || onDelete ? 8 : 7} className="py-8 text-center text-slate-500 dark:text-slate-400">
                 No se encontraron transacciones
               </td>
             </tr>
           ) : (
-            filteredTransactions.map((tx) => {
+            sortedTransactions.map((tx) => {
               const category = categories.find((c) => c.id === tx.category_id);
               const account = accounts.find((a) => a.id === tx.account_id);
+              const isRecurringSalary = tx.note?.includes("[RECURRING_SALARY]") ?? false;
 
               return (
                 <tr
                   key={tx.id}
-                  className="border-b border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                  className={`border-b border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors ${
+                    isRecurringSalary ? "bg-blue-50/50 dark:bg-blue-900/10" : ""
+                  }`}
                 >
-                  <td className="py-4 px-4 text-sm text-slate-900 dark:text-slate-100">
-                    {formatDate(tx.date)}
+                  <td className="py-4 px-4">
+                    <div className="flex items-center gap-2">
+                      {isRecurringSalary && (
+                        <Icon 
+                          name={iconsMap.repeat} 
+                          size={16} 
+                          className="text-blue-600 dark:text-blue-400"
+                        />
+                      )}
+                      <span className="text-sm text-slate-900 dark:text-slate-100">
+                        {formatDate(tx.date)}
+                      </span>
+                    </div>
                   </td>
                   <td className="py-4 px-4 text-sm text-slate-900 dark:text-slate-100">
                     {account?.name}
@@ -155,8 +191,32 @@ export function TransactionsTable({
                     </span>
                   </td>
                   <td className="py-4 px-4 text-sm text-slate-600 dark:text-slate-400">
-                    {tx.note || "-"}
+                    {tx.note?.replace("[RECURRING_SALARY]", "").trim() || "-"}
                   </td>
+                  {(onEdit || onDelete) && (
+                    <td className="py-4 px-4">
+                      <div className="flex items-center justify-center gap-2">
+                        {onEdit && (
+                          <button
+                            onClick={() => onEdit(tx)}
+                            className="p-1.5 text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
+                            title="Editar transacción"
+                          >
+                            <Icon name={iconsMap.edit} size={18} />
+                          </button>
+                        )}
+                        {onDelete && (
+                          <button
+                            onClick={() => onDelete(tx.id)}
+                            className="p-1.5 text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
+                            title="Eliminar transacción"
+                          >
+                            <Icon name={iconsMap.delete} size={18} />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  )}
                 </tr>
               );
             })

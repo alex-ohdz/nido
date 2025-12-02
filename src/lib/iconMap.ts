@@ -55,6 +55,7 @@ export const iconsMap = {
   chevronLeft: "lucide:chevron-left",
   arrowLeft: "lucide:arrow-left",
   arrowLeftRight: "lucide:arrow-left-right",
+  repeat: "lucide:repeat",
 
   // estado / feedback
   success: "fa-solid:circle-check",

@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
-import type { Transaction, Category, Account } from "../types";
+import type { Transaction, Category, Account, Person } from "../types";
 
 interface AddTransactionModalProps {
   isOpen: boolean;
@@ -11,6 +11,8 @@ interface AddTransactionModalProps {
   onSubmit: (transaction: Omit<Transaction, "id">) => void;
   accounts: Account[];
   categories: Category[];
+  persons: Person[];
+  editingTransaction?: Transaction;
 }
 
 export function AddTransactionModal({
@@ -19,40 +21,90 @@ export function AddTransactionModal({
   onSubmit,
   accounts,
   categories,
+  persons,
+  editingTransaction,
 }: AddTransactionModalProps) {
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [account, setAccount] = useState("");
-  const [person, setPerson] = useState<"Ivett" | "Alex">("Ivett");
+  const [person, setPerson] = useState("");
   const [category, setCategory] = useState("");
   const [type, setType] = useState<"income" | "expense">("expense");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
+  const [description, setDescription] = useState("");
+  const [isRecurringSalary, setIsRecurringSalary] = useState(false);
+
+  // Populate form when editing
+  useEffect(() => {
+    if (editingTransaction) {
+      setDate(editingTransaction.date);
+      setAccount(editingTransaction.account_id);
+      setPerson(editingTransaction.person_id || "");
+      setCategory(editingTransaction.category_id);
+      setType(editingTransaction.type);
+      setAmount(editingTransaction.amount.toString());
+      const noteText = editingTransaction.note || "";
+      setNote(noteText.replace("[RECURRING_SALARY]", "").trim());
+      setDescription(editingTransaction.description);
+      setIsRecurringSalary(noteText.includes("[RECURRING_SALARY]"));
+    } else {
+      // Reset form for new transaction
+      setDate(new Date().toISOString().split("T")[0]);
+      setAccount("");
+      // Set default person if exists
+      const defaultPerson = persons.find(p => p.is_default);
+      setPerson(defaultPerson?.id || (persons[0]?.id || ""));
+      setCategory("");
+      setType("expense");
+      setAmount("");
+      setNote("");
+      setDescription("");
+      setIsRecurringSalary(false);
+    }
+  }, [editingTransaction, isOpen, persons]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Get category name for description
+    const selectedCategory = categories.find(c => c.id === category);
+    const finalDescription = description.trim() || selectedCategory?.name || `${type === 'income' ? 'Ingreso' : 'Gasto'} - ${new Date(date).toLocaleDateString('es-ES')}`;
+    
+    // Convert date string to ISO timestamp
+    const dateObj = new Date(date);
+    dateObj.setHours(12, 0, 0, 0); // Set to noon to avoid timezone issues
+    
+    // Add recurring salary marker to note if checked
+    const finalNote = isRecurringSalary && type === 'income' 
+      ? `[RECURRING_SALARY] ${note}`.trim() 
+      : note || null;
+    
     onSubmit({
       user_id: "mock-user",
-      date,
+      date: dateObj.toISOString(),
       account_id: account,
-      person_id: person,
+      person_id: person || null,
       category_id: category,
       type,
       amount: parseFloat(amount),
-      description: "",
+      description: finalDescription,
       payment_method: null,
       status: "completed",
-      note: note || null,
+      note: finalNote,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     });
     // Reset form
     setDate(new Date().toISOString().split("T")[0]);
     setAccount("");
-    setPerson("Ivett");
+    const defaultPerson = persons.find(p => p.is_default);
+    setPerson(defaultPerson?.id || (persons[0]?.id || ""));
     setCategory("");
     setType("expense");
     setAmount("");
     setNote("");
+    setDescription("");
+    setIsRecurringSalary(false);
     onClose();
   };
 
@@ -67,7 +119,7 @@ export function AddTransactionModal({
       <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
-            Añadir Transacción
+            {editingTransaction ? "Editar Transacción" : "Añadir Transacción"}
           </h2>
           <button
             onClick={onClose}
@@ -100,6 +152,10 @@ export function AddTransactionModal({
               onChange={(e) => {
                 setType(e.target.value as "income" | "expense");
                 setCategory("");
+                // Reset recurring salary if changing to expense
+                if (e.target.value === "expense") {
+                  setIsRecurringSalary(false);
+                }
               }}
               className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
             >
@@ -107,6 +163,26 @@ export function AddTransactionModal({
               <option value="income">Ingreso</option>
             </select>
           </div>
+
+          {/* Recurring Salary Checkbox - Only for income */}
+          {type === "income" && (
+            <div className="flex items-center gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+              <input
+                type="checkbox"
+                id="isRecurringSalary"
+                checked={isRecurringSalary}
+                onChange={(e) => setIsRecurringSalary(e.target.checked)}
+                className="w-4 h-4 text-blue-600 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-600 rounded focus:ring-2 focus:ring-blue-500"
+              />
+              <label 
+                htmlFor="isRecurringSalary" 
+                className="text-sm font-medium text-slate-700 dark:text-slate-300 cursor-pointer flex items-center gap-2"
+              >
+                <Icon name={iconsMap.repeat} size={16} className="text-blue-600 dark:text-blue-400" />
+                Marcar como Salario/Nómina Recurrente
+              </label>
+            </div>
+          )}
 
           <div>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
@@ -133,11 +209,15 @@ export function AddTransactionModal({
             </label>
             <select
               value={person}
-              onChange={(e) => setPerson(e.target.value as "Ivett" | "Alex")}
+              onChange={(e) => setPerson(e.target.value)}
               className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
             >
-              <option value="Ivett">Ivett</option>
-              <option value="Alex">Alex</option>
+              <option value="">Sin asignar</option>
+              {persons.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -158,6 +238,19 @@ export function AddTransactionModal({
                 </option>
               ))}
             </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+              Descripción
+            </label>
+            <input
+              type="text"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              placeholder="Automático basado en categoría (opcional)"
+            />
           </div>
 
           <div>
@@ -200,7 +293,7 @@ export function AddTransactionModal({
               type="submit"
               className="flex-1 px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg transition-colors"
             >
-              Añadir transacción
+              {editingTransaction ? "Guardar cambios" : "Añadir transacción"}
             </button>
           </div>
         </form>

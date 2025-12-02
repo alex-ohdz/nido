@@ -20,4 +20,6 @@ export {
   BudgetCard,
   GoalCard,
   AssignFundsModal,
+  MonthlyChartCard,
 } from './components';
+
