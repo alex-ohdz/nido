@@ -209,3 +209,23 @@ export async function getMonthSummary(userId: string, month: string) {
     balance: summary.income - summary.expense,
   };
 }
+
+export async function getYearlySummary(userId: string, year: number) {
+  const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+  
+  const yearlyData = await Promise.all(
+    months.map(async (monthName, index) => {
+      const monthNumber = String(index + 1).padStart(2, '0');
+      const monthKey = `${year}-${monthNumber}`;
+      const summary = await getMonthSummary(userId, monthKey);
+      
+      return {
+        month: monthName,
+        income: summary.income,
+        expense: summary.expense,
+      };
+    })
+  );
+  
+  return yearlyData;
+}
