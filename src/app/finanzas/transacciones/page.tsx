@@ -49,12 +49,6 @@ export default function FinanzasTransaccionesPage() {
     type: "error" as "success" | "error" | "warning" | "info",
   });
 
-  useEffect(() => {
-    if (user) {
-      loadData();
-    }
-  }, [user]);
-
   const loadData = async () => {
     if (!user) return;
     setLoading(true);
@@ -70,6 +64,13 @@ export default function FinanzasTransaccionesPage() {
     if (personsData) setPersons(personsData);
     setLoading(false);
   };
+
+  useEffect(() => {
+    if (user) {
+      loadData();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   const handleAddTransaction = async (newTx: Omit<Transaction, "id">) => {
     if (!user) return;
@@ -97,6 +98,7 @@ export default function FinanzasTransaccionesPage() {
           type: "success",
         });
       }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: any) {
       console.error('Error creating transaction:', error);
       setAlertDialog({
@@ -135,6 +137,7 @@ export default function FinanzasTransaccionesPage() {
           type: "success",
         });
       }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: any) {
       console.error('Error updating transaction:', error);
       setAlertDialog({
@@ -175,6 +178,7 @@ export default function FinanzasTransaccionesPage() {
         message: "La transacción ha sido eliminada exitosamente.",
         type: "success",
       });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: any) {
       console.error('Error deleting transaction:', error);
       

@@ -23,6 +23,7 @@ export function AssignFundsModal({
   const [amount, setAmount] = useState("");
   const [error, setError] = useState("");
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
     if (isOpen) {
       setAmount("");

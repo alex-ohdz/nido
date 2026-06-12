@@ -21,15 +21,6 @@ export default function FinanzasDashboardPage() {
   const [yearlyData, setYearlyData] = useState<MonthlyData[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    console.log('Dashboard - user:', user);
-    if (user) {
-      loadDashboard();
-    } else {
-      setLoading(false);
-    }
-  }, [user]);
-
   const loadDashboard = async () => {
     if (!user) return;
     console.log('Loading dashboard for user:', user.id);
@@ -107,6 +98,17 @@ export default function FinanzasDashboardPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    console.log('Dashboard - user:', user);
+    if (user) {
+      loadDashboard();
+    } else {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setLoading(false);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   if (loading) {
     return (

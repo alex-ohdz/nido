@@ -35,6 +35,7 @@ export function AddTransactionModal({
   const [isRecurringSalary, setIsRecurringSalary] = useState(false);
 
   // Populate form when editing
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
     if (editingTransaction) {
       setDate(editingTransaction.date);

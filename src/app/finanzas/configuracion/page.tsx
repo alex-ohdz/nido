@@ -24,12 +24,6 @@ export default function FinanzasConfiguracionPage() {
   });
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (user) {
-      loadSettings();
-    }
-  }, [user]);
-
   const loadSettings = async () => {
     if (!user) return;
     setLoading(true);
@@ -39,6 +33,13 @@ export default function FinanzasConfiguracionPage() {
     }
     setLoading(false);
   };
+
+  useEffect(() => {
+    if (user) {
+      loadSettings();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   const handleSave = async () => {
     if (!user) return;

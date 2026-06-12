@@ -17,12 +17,6 @@ export default function FinanzasPresupuestoPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (user) {
-      loadData();
-    }
-  }, [user]);
-
   const loadData = async () => {
     if (!user) return;
     setLoading(true);
@@ -34,6 +28,13 @@ export default function FinanzasPresupuestoPage() {
     if (catData) setCategories(catData);
     setLoading(false);
   };
+
+  useEffect(() => {
+    if (user) {
+      loadData();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   const handleUpdateBudgetLimit = async (budgetId: string, newLimit: number) => {
     if (!user) return;

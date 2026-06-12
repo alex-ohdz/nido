@@ -4,6 +4,7 @@ import {
   useState,
   useCallback,
   ReactNode,
+  ReactElement,
   cloneElement,
   isValidElement,
   Children,
@@ -62,7 +63,7 @@ export function FinanzasSidebar({
   const renderChildren = () => {
     return Children.map(children, (child) => {
       if (isValidElement(child)) {
-        return cloneElement(child, { isCollapsed: !fullyOpen } as any);
+        return cloneElement(child as ReactElement<{ isCollapsed?: boolean }>, { isCollapsed: !fullyOpen });
       }
       return child;
     });
