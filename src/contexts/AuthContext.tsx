@@ -28,7 +28,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
 
+  // Cargar perfil del usuario desde la tabla users
+  const loadUserProfile = async (userId: string) => {
+    const { data, error } = await supabase
+      .from("users")
+      .select("*")
+      .eq("id", userId)
+      .single();
+
+    if (data && !error) {
+      setUser({
+        id: data.id,
+        name: data.name,
+        email: data.email,
+        avatar: data.avatar || undefined,
+      });
+    }
+    setIsLoading(false);
+  };
+
   // Verificar sesión de Supabase al cargar
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     // Obtener sesión actual
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -53,25 +73,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => subscription.unsubscribe();
   }, []);
-
-  // Cargar perfil del usuario desde la tabla users
-  const loadUserProfile = async (userId: string) => {
-    const { data, error } = await supabase
-      .from("users")
-      .select("*")
-      .eq("id", userId)
-      .single();
-
-    if (data && !error) {
-      setUser({
-        id: data.id,
-        name: data.name,
-        email: data.email,
-        avatar: data.avatar || undefined,
-      });
-    }
-    setIsLoading(false);
-  };
 
   const login = async (email: string, password: string): Promise<boolean> => {
     setIsLoading(true);

@@ -12,7 +12,7 @@ interface FiltersBarProps {
     searchText: string;
   };
   categories: Category[];
-  onFilterChange: (filters: any) => void;
+  onFilterChange: (filters: { month: string; category: string; person: string; searchText: string }) => void;
 }
 
 const months = [

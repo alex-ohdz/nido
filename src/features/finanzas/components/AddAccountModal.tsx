@@ -23,6 +23,7 @@ export function AddAccountModal({
   const [currentBalance, setCurrentBalance] = useState("");
   const [status, setStatus] = useState<"active" | "inactive">("active");
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
     if (initialData) {
       setName(initialData.name);

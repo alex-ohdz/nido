@@ -7,23 +7,17 @@ import { GoalCard, AssignFundsModal } from "@/features/finanzas";
 import { getSavingsGoals, addFundsToGoal, updateSavingsGoal, deleteSavingsGoal } from "@/features/finanzas/api/goals";
 import { getAccounts, getTotalBalance } from "@/features/finanzas/api/accounts";
 import { useAuth } from "@/contexts/AuthContext";
-import type { SavingsGoal } from "@/features/finanzas/types";
+import type { SavingsGoal, Account } from "@/features/finanzas/types";
 
 export default function FinanzasAhorrosPage() {
   const { user } = useAuth();
   const [goals, setGoals] = useState<SavingsGoal[]>([]);
   const [totalBalance, setTotalBalance] = useState<number>(0);
-  const [accounts, setAccounts] = useState<any[]>([]);
+  const [accounts, setAccounts] = useState<Account[]>([]);
   const [completedGoals, setCompletedGoals] = useState<Set<string>>(new Set());
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState<SavingsGoal | null>(null);
   const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (user) {
-      loadData();
-    }
-  }, [user]);
 
   const loadData = async () => {
     if (!user) return;
@@ -42,6 +36,13 @@ export default function FinanzasAhorrosPage() {
     if (accountsData) setAccounts(accountsData);
     setLoading(false);
   };
+
+  useEffect(() => {
+    if (user) {
+      loadData();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   const handleAssignFunds = (goalId: string) => {
     const goal = goals.find((g) => g.id === goalId);

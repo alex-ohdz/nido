@@ -33,12 +33,6 @@ export default function FinanzasCuentasPage() {
     type: "error" as "success" | "error" | "warning" | "info",
   });
 
-  useEffect(() => {
-    if (user) {
-      loadAccounts();
-    }
-  }, [user]);
-
   const loadAccounts = async () => {
     if (!user) return;
     setLoading(true);
@@ -46,6 +40,13 @@ export default function FinanzasCuentasPage() {
     if (data) setAccounts(data);
     setLoading(false);
   };
+
+  useEffect(() => {
+    if (user) {
+      loadAccounts();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   const handleAddAccount = async (newAccount: Omit<Account, "id" | "created_at" | "updated_at" | "user_id">) => {
     if (!user) return;
@@ -107,6 +108,7 @@ export default function FinanzasCuentasPage() {
         message: "La cuenta ha sido eliminada exitosamente.",
         type: "success",
       });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: any) {
       console.error('Error deleting account:', error);
       
