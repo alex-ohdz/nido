@@ -1,0 +1,81 @@
+name: Semgrep Static Analysis
+
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.vscode/**'
+  push:
+    branches: [master]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.vscode/**'
+  schedule:
+    - cron: '0 2 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  semgrep:
+    name: Semgrep Security Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    container:
+      image: semgrep/semgrep:latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run Semgrep
+        run: |
+          semgrep scan \
+            --config=p/javascript \
+            --config=p/typescript \
+            --config=p/react \
+            --config=p/owasp-top-ten \
+            --config=p/nextjs \
+            --config=p/secrets \
+            --severity=ERROR \
+            --severity=WARNING \
+            --exclude='node_modules' \
+            --exclude='.next' \
+            --exclude='coverage' \
+            --json \
+            --output=semgrep-results.json
+          SEMGREP_EXIT=$?
+          # exit 2 = findings found (handled by Summary step); other non-zero = real error
+          if [ "$SEMGREP_EXIT" -ne 0 ] && [ "$SEMGREP_EXIT" -ne 2 ]; then
+            exit $SEMGREP_EXIT
+          fi
+
+      - name: Summary
+        if: always()
+        run: |
+          if [ -f semgrep-results.json ]; then
+            ERRORS=$(jq '.results | map(select(.extra.severity == "ERROR")) | length' semgrep-results.json)
+            WARNINGS=$(jq '.results | map(select(.extra.severity == "WARNING")) | length' semgrep-results.json)
+            echo "### Semgrep Results" >> $GITHUB_STEP_SUMMARY
+            echo "- 🔴 Errors: $ERRORS" >> $GITHUB_STEP_SUMMARY
+            echo "- 🟡 Warnings: $WARNINGS" >> $GITHUB_STEP_SUMMARY
+            if [ "$ERRORS" -gt 0 ]; then
+              jq -r '.results[] | select(.extra.severity == "ERROR") | "[\(.extra.severity)] \(.path):\(.start.line) — \(.extra.message)"' semgrep-results.json
+              exit 1
+            fi
+          fi
+
+      - name: Upload Semgrep results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: semgrep-results
+          path: semgrep-results.json
+          retention-days: 14
+          if-no-files-found: ignore
