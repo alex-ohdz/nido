@@ -110,16 +110,16 @@ export default function FinanzasDashboardPage() {
 
   if (loading) {
     return (
-      <div className="space-y-6">
-        <div className="text-center p-12">
-          <p className="text-slate-600 dark:text-slate-400">Cargando dashboard...</p>
-        </div>
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+        {[...Array(4)].map((_, i) => (
+          <div key={i} className="bg-white dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/50 rounded-xl p-4 h-20 animate-pulse" />
+        ))}
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <FinanceSummary stats={stats} />
       <MonthlyChartCard data={yearlyData} />
     </div>
