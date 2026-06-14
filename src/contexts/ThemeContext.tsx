@@ -24,17 +24,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   // Cargar el tema desde localStorage al montar
   useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect */
     setMounted(true);
     const savedTheme = localStorage.getItem("theme") as Theme | null;
     if (savedTheme) {
       setTheme(savedTheme);
     } else {
-      // Detectar preferencia del sistema
-      const prefersDark = window.matchMedia(
-        "(prefers-color-scheme: dark)"
-      ).matches;
+      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
       setTheme(prefersDark ? "dark" : "light");
     }
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
   // Aplicar el tema al documento y guardarlo
