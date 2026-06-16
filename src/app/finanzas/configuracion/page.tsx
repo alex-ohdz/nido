@@ -1,295 +1,220 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
 import { useAuth } from "@/contexts/AuthContext";
-import { getUserSettings, updateCurrency, updateTheme, updateLanguage } from "@/features/finanzas/api/settings";
+import { getUserSettings, updateUserSettings } from "@/features/finanzas/api/settings";
 import type { Settings } from "@/features/finanzas/types";
+
+const labelClass = "block text-[10px] font-semibold tracking-widest uppercase text-zinc-500 mb-1.5";
+const selectClass =
+  "w-full px-3 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-sm text-zinc-100 focus:outline-none focus:border-lime-400/60 focus:ring-1 focus:ring-lime-400/20 transition-colors";
+
+function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+        on ? "bg-lime-400" : "bg-zinc-700"
+      }`}
+    >
+      <span
+        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+          on ? "translate-x-4.5" : "translate-x-0.5"
+        }`}
+      />
+    </button>
+  );
+}
+
+function SegmentedControl<T extends string>({
+  value, options, onChange,
+}: {
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className="flex gap-0.5 p-0.5 bg-zinc-800/50 rounded-lg">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          onClick={() => onChange(o.value)}
+          className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-colors ${
+            value === o.value ? "bg-zinc-700 text-zinc-100" : "text-zinc-600 hover:text-zinc-400"
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export default function FinanzasConfiguracionPage() {
   const { user } = useAuth();
-  const [settings, setSettings] = useState<Settings>({
-    id: "",
-    user_id: "",
-    currency: "EUR",
-    budget_cycle: "monthly",
-    language: "es",
-    theme: "auto",
-    auto_categorize: false,
-    notification_email: true,
-    notification_push: true,
-    created_at: "",
-    updated_at: ""
-  });
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (user) {
-      loadSettings();
-    }
+  const [settings, setSettings] = useState<Settings>({
+    id: "", user_id: "", currency: "EUR", budget_cycle: "monthly",
+    language: "es", theme: "auto", auto_categorize: false,
+    notification_email: true, notification_push: true,
+    created_at: "", updated_at: "",
+  });
+  const [saving,    setSaving]   = useState(false);
+  const [fetching,  setFetching] = useState(true);
+  const [saved,     setSaved]    = useState(false);
+
+  const loadSettings = useCallback(async () => {
+    if (!user) return;
+    setFetching(true);
+    try { const d = await getUserSettings(user.id); if (d) setSettings(d); } catch { /* keep defaults */ }
+    setFetching(false);
   }, [user]);
 
-  const loadSettings = async () => {
-    if (!user) return;
-    setLoading(true);
-    const userSettings = await getUserSettings(user.id);
-    if (userSettings) {
-      setSettings(userSettings);
-    }
-    setLoading(false);
-  };
+  useEffect(() => { loadSettings(); }, [loadSettings]);
+
+  const set = <K extends keyof Settings>(key: K, val: Settings[K]) =>
+    setSettings((s) => ({ ...s, [key]: val }));
 
   const handleSave = async () => {
-    if (!user) return;
-    
-    const updates = await Promise.all([
-      updateCurrency(user.id, settings.currency as "EUR" | "USD" | "GBP" | "MXN"),
-      updateTheme(user.id, settings.theme),
-      updateLanguage(user.id, settings.language)
-    ]);
-
-    if (updates.every(u => u)) {
-      alert("Cambios guardados correctamente");
-    } else {
-      alert("Error al guardar algunos cambios");
-    }
+    if (!user || saving) return;
+    setSaving(true);
+    try {
+      await updateUserSettings(user.id, {
+        currency: settings.currency, language: settings.language,
+        budget_cycle: settings.budget_cycle, theme: settings.theme,
+        auto_categorize: settings.auto_categorize,
+        notification_email: settings.notification_email,
+        notification_push: settings.notification_push,
+      });
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    } catch { /* silent */ }
+    setSaving(false);
   };
 
-  if (loading) {
+  if (fetching) {
     return (
-      <div className="space-y-6">
-        <div className="text-center p-12">
-          <p className="text-slate-600 dark:text-slate-400">Cargando configuración...</p>
-        </div>
+      <div className="space-y-4 max-w-xl mx-auto">
+        <div className="h-8 w-40 bg-zinc-800 rounded animate-pulse" />
+        {[...Array(3)].map((_, i) => (
+          <div key={i} className="bg-zinc-900 border border-zinc-800/60 rounded-xl h-36 animate-pulse" />
+        ))}
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Configuración</h1>
-        <p className="text-slate-600 dark:text-slate-400">Personaliza tu experiencia financiera</p>
+    <div className="space-y-4 max-w-xl mx-auto">
+
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-semibold text-zinc-100 tracking-tight">Configuración</h1>
+        <button
+          onClick={handleSave}
+          disabled={saving}
+          className="flex items-center gap-2 px-4 py-2 bg-lime-400 hover:bg-lime-300 text-zinc-950 text-xs font-semibold rounded-lg transition-colors disabled:opacity-50"
+        >
+          <Icon name={saved ? iconsMap.checkCircle : iconsMap.download} size={13} />
+          {saved ? "Guardado" : saving ? "Guardando…" : "Guardar"}
+        </button>
       </div>
 
-      {/* Generales */}
-      <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
-        <div className="p-6 border-b border-slate-200 dark:border-slate-700">
-          <div className="flex items-center gap-2">
-            <Icon name={iconsMap.settings} size={20} className="text-slate-700 dark:text-slate-300" />
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-              Configuración General
-            </h2>
-          </div>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Ajustes básicos de la aplicación
-          </p>
+      {/* Cuenta */}
+      <div className="bg-zinc-900 border border-zinc-800/60 rounded-xl px-5 py-4 flex items-center gap-3">
+        <div className="w-9 h-9 rounded-full bg-lime-400/10 border border-lime-400/20 flex items-center justify-center shrink-0">
+          <Icon name={iconsMap.user} size={14} className="text-lime-400" />
         </div>
-        <div className="p-6 space-y-6">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                Moneda
-              </label>
-              <select
-                value={settings.currency}
-                onChange={(e) => setSettings({ ...settings, currency: e.target.value })}
-                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              >
-                <option value="EUR">EUR (Euro)</option>
-                <option value="USD">USD (Dólar)</option>
-                <option value="GBP">GBP (Libra)</option>
-                <option value="MXN">MXN (Peso Mexicano)</option>
-              </select>
-            </div>
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-zinc-200 truncate">{user?.email ?? "—"}</p>
+          <p className="text-[10px] text-zinc-600">Cuenta activa</p>
+        </div>
+      </div>
 
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                Idioma
-              </label>
-              <select
-                value={settings.language}
-                onChange={(e) =>
-                  setSettings({
-                    ...settings,
-                    language: e.target.value as "es" | "en",
-                  })
-                }
-                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              >
-                <option value="es">Español</option>
-                <option value="en">English</option>
-              </select>
-            </div>
+      {/* General */}
+      <div className="bg-zinc-900 border border-zinc-800/60 rounded-xl px-5 py-4 space-y-4">
+        <p className="text-[10px] font-semibold tracking-widest uppercase text-zinc-500">General</p>
 
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                Ciclo de Presupuesto
-              </label>
-              <select
-                value={settings.budget_cycle}
-                onChange={(e) =>
-                  setSettings({
-                    ...settings,
-                    budget_cycle: e.target.value as "monthly" | "weekly",
-                  })
-                }
-                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              >
-                <option value="monthly">Mensual</option>
-                <option value="weekly">Semanal</option>
-              </select>
-            </div>
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className={labelClass}>Moneda</label>
+            <select value={settings.currency} onChange={(e) => set("currency", e.target.value)} className={selectClass}>
+              <option value="EUR">EUR — Euro</option>
+              <option value="USD">USD — Dólar</option>
+              <option value="GBP">GBP — Libra</option>
+              <option value="MXN">MXN — Peso</option>
+            </select>
+          </div>
+          <div>
+            <label className={labelClass}>Idioma</label>
+            <select value={settings.language} onChange={(e) => set("language", e.target.value as "es" | "en")} className={selectClass}>
+              <option value="es">Español</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+        </div>
 
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                Tema
-              </label>
-              <select
-                value={settings.theme}
-                onChange={(e) =>
-                  setSettings({
-                    ...settings,
-                    theme: e.target.value as "light" | "dark" | "auto",
-                  })
-                }
-                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              >
-                <option value="light">Claro</option>
-                <option value="dark">Oscuro</option>
-                <option value="auto">Automático</option>
-              </select>
-            </div>
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className={labelClass}>Tema</label>
+            <SegmentedControl
+              value={settings.theme as "auto" | "light" | "dark"}
+              options={[{ value: "auto", label: "Auto" }, { value: "light", label: "Claro" }, { value: "dark", label: "Oscuro" }]}
+              onChange={(v) => set("theme", v)}
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Ciclo</label>
+            <SegmentedControl
+              value={settings.budget_cycle as "monthly" | "weekly" | "biweekly"}
+              options={[{ value: "monthly", label: "Mensual" }, { value: "weekly", label: "Semanal" }, { value: "biweekly", label: "Quincenal" }]}
+              onChange={(v) => set("budget_cycle", v)}
+            />
           </div>
         </div>
       </div>
 
       {/* Automatizaciones */}
-      <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
-        <div className="p-6 border-b border-slate-200 dark:border-slate-700">
-          <div className="flex items-center gap-2">
-            <Icon name={iconsMap.trendingUp} size={20} className="text-slate-700 dark:text-slate-300" />
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Automatizaciones</h2>
+      <div className="bg-zinc-900 border border-zinc-800/60 rounded-xl px-5 py-4 space-y-1">
+        <p className="text-[10px] font-semibold tracking-widest uppercase text-zinc-500 mb-3">Automatizaciones</p>
+        {[
+          { key: "auto_categorize",    label: "Categorización automática" },
+          { key: "notification_email", label: "Notificaciones por email"  },
+          { key: "notification_push",  label: "Notificaciones push"       },
+        ].map(({ key, label }) => (
+          <div key={key} className="flex items-center justify-between py-2.5 border-b border-zinc-800/40 last:border-0">
+            <p className="text-sm text-zinc-300">{label}</p>
+            <Toggle
+              on={settings[key as keyof Settings] as boolean}
+              onToggle={() => set(key as keyof Settings, !settings[key as keyof Settings] as Settings[keyof Settings])}
+            />
           </div>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Comportamientos automáticos del sistema
-          </p>
-        </div>
-        <div className="p-6 space-y-4">
-          <div className="flex items-center justify-between p-4 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
-            <div>
-              <p className="font-medium text-slate-900 dark:text-white">Categorización automática</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Sugerir categorías basadas en el histórico
-              </p>
-            </div>
-            <button
-              onClick={() =>
-                setSettings({
-                  ...settings,
-                  auto_categorize: !settings.auto_categorize,
-                })
-              }
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                settings.auto_categorize ? "bg-blue-600" : "bg-slate-300 dark:bg-slate-600"
-              }`}
-            >
-              <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                  settings.auto_categorize ? "translate-x-6" : "translate-x-1"
-                }`}
-              />
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between p-4 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
-            <div>
-              <p className="font-medium text-slate-900 dark:text-white">Notificaciones por email</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Recibir alertas de presupuestos y metas por correo
-              </p>
-            </div>
-            <button
-              onClick={() =>
-                setSettings({
-                  ...settings,
-                  notification_email: !settings.notification_email,
-                })
-              }
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                settings.notification_email ? "bg-blue-600" : "bg-slate-300 dark:bg-slate-600"
-              }`}
-            >
-              <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                  settings.notification_email ? "translate-x-6" : "translate-x-1"
-                }`}
-              />
-            </button>
-          </div>
-        </div>
+        ))}
       </div>
 
-      {/* Datos y Privacidad */}
-      <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
-        <div className="p-6 border-b border-slate-200 dark:border-slate-700">
-          <div className="flex items-center gap-2">
-            <Icon name={iconsMap.alertCircle} size={20} className="text-slate-700 dark:text-slate-300" />
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Datos y Privacidad</h2>
-          </div>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Gestiona tus datos personales</p>
-        </div>
-        <div className="p-6 space-y-4">
-          <button className="w-full flex items-center justify-center gap-2 px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
-            <Icon name={iconsMap.download} size={18} className="text-slate-600 dark:text-slate-400" />
-            Descargar mis datos
+      {/* Datos */}
+      <div className="bg-zinc-900 border border-zinc-800/60 rounded-xl px-5 py-4 space-y-3">
+        <p className="text-[10px] font-semibold tracking-widest uppercase text-zinc-500">Datos</p>
+        <div className="grid grid-cols-2 gap-2">
+          <button className="flex items-center justify-center gap-2 px-4 py-2.5 border border-zinc-700 text-zinc-400 text-xs font-medium rounded-lg hover:bg-zinc-800 hover:text-zinc-200 transition-colors">
+            <Icon name={iconsMap.download} size={13} />
+            Exportar datos
           </button>
-          <button className="w-full flex items-center justify-center gap-2 px-4 py-2 border border-red-300 dark:border-red-900 rounded-lg font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
-            <Icon name={iconsMap.trash} size={18} className="text-red-600 dark:text-red-400" />
-            Eliminar todos los datos
+          <button className="flex items-center justify-center gap-2 px-4 py-2.5 border border-red-400/20 text-red-400/70 text-xs font-medium rounded-lg hover:bg-red-400/5 hover:text-red-400 transition-colors">
+            <Icon name={iconsMap.trash} size={13} />
+            Eliminar datos
           </button>
         </div>
       </div>
 
-      {/* Información */}
-      <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
-        <div className="p-6 border-b border-slate-200 dark:border-slate-700">
-          <div className="flex items-center gap-2">
-            <Icon name={iconsMap.info} size={20} className="text-slate-700 dark:text-slate-300" />
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Acerca de</h2>
-          </div>
-        </div>
-        <div className="p-6 space-y-3 text-sm text-slate-600 dark:text-slate-400">
-          <div className="flex justify-between">
-            <span>Versión</span>
-            <span className="font-medium text-slate-900 dark:text-white">1.0.0</span>
-          </div>
-          <div className="flex justify-between">
-            <span>Última actualización</span>
-            <span className="font-medium text-slate-900 dark:text-white">10 de noviembre, 2024</span>
-          </div>
-          <div className="pt-4 border-t border-slate-200 dark:border-slate-700">
-            <p className="text-xs">
-              Finanzas es una aplicación para gestión de economía doméstica compartida.
-            </p>
-          </div>
-        </div>
-      </div>
+      {/* Footer */}
+      <p className="text-center text-[10px] text-zinc-700 pb-2">
+        nido v1.0.0 · Junio 2026
+      </p>
 
-      {/* Guardar */}
-      <div className="flex gap-3">
-        <button
-          onClick={handleSave}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors"
-        >
-          <Icon name={iconsMap.download} size={18} />
-          Guardar Cambios
-        </button>
-        <button className="px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
-          Cancelar
-        </button>
-      </div>
     </div>
   );
 }

@@ -1,93 +1,71 @@
 "use client";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import type { Transaction } from "../types";
+import { cn } from "@/lib/utils";
+import type { TransactionWithDetails } from "../types";
 
 interface RecentTransactionsProps {
-  transactions: Transaction[];
+  transactions: TransactionWithDetails[];
 }
 
-const formatCurrency = (value: number) =>
-  new Intl.NumberFormat("es-MX", {
-    style: "currency",
-    currency: "MXN",
-  }).format(value);
+const fmt = (v: number) =>
+  new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(v);
+
+const fmtDate = (d: string) => {
+  const [y, mo, day] = d.split("-").map(Number);
+  return new Date(y, mo - 1, day).toLocaleDateString("es-ES", { day: "2-digit", month: "short" });
+};
 
 export function RecentTransactions({ transactions }: RecentTransactionsProps) {
   return (
-    <Card className="border-slate-200/70 bg-white/90 dark:border-slate-800 dark:bg-slate-900/70">
-      <CardHeader>
-        <CardTitle className="text-lg">Actividad reciente</CardTitle>
-        <CardDescription>
-          Movimientos que reflejan la misma priorización del prototipo nido-diseno.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Movimiento</TableHead>
-              <TableHead>Categoria</TableHead>
-              <TableHead>Método</TableHead>
-              <TableHead className="text-right">Monto</TableHead>
-              <TableHead className="text-right">Estado</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {transactions.map((transaction) => (
-              <TableRow key={transaction.id}>
-                <TableCell className="font-medium text-slate-900 dark:text-white">
-                  {transaction.description}
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {new Date(transaction.date).toLocaleDateString("es-ES")}
-                  </p>
-                </TableCell>
-                <TableCell>{transaction.category_id}</TableCell>
-                <TableCell className="text-slate-500 dark:text-slate-400">
-                  {transaction.payment_method || "-"}
-                </TableCell>
-                <TableCell
-                  className={`text-right font-semibold ${
-                    transaction.type === "income"
-                      ? "text-emerald-600"
-                      : "text-rose-500"
-                  }`}
-                >
-                  {transaction.type === "income" ? "+" : "-"}
-                  {formatCurrency(Math.abs(transaction.amount))}
-                </TableCell>
-                <TableCell className="text-right">
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                      transaction.status === "completed"
-                        ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"
-                        : transaction.status === "pending"
-                        ? "bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300"
-                        : "bg-slate-100 text-slate-700 dark:bg-slate-500/10 dark:text-slate-300"
-                    }`}
-                  >
-                    {transaction.status}
-                  </span>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+    <div className="bg-zinc-900 border border-zinc-800/60 rounded-xl flex flex-col h-full">
+      {/* Header */}
+      <div className="px-5 pt-4 pb-3 border-b border-zinc-800/60 shrink-0">
+        <p className="text-[10px] font-semibold tracking-widest uppercase text-zinc-500">
+          Actividad reciente
+        </p>
+      </div>
+
+      {/* Scrollable list */}
+      <div className="overflow-y-auto flex-1 min-h-0">
+        {transactions.length === 0 ? (
+          <div className="flex items-center justify-center h-28">
+            <p className="text-xs text-zinc-600">Sin transacciones registradas</p>
+          </div>
+        ) : (
+          transactions.map((tx) => (
+            <div
+              key={tx.id}
+              className="flex items-center gap-3 px-5 py-3 border-b border-zinc-800/40 last:border-0 hover:bg-zinc-800/30 transition-colors duration-100"
+            >
+              <div className={cn(
+                "w-1.5 h-1.5 rounded-full shrink-0",
+                tx.type === "income" ? "bg-lime-400" : "bg-red-400"
+              )} />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-medium text-zinc-200 truncate leading-none mb-0.5">
+                  {tx.description || tx.category?.name || "—"}
+                </p>
+                <p className="text-[10px] text-zinc-600 truncate">
+                  {tx.category?.name} · {fmtDate(tx.date)}
+                </p>
+              </div>
+              <p className={cn(
+                "text-xs font-bold font-mono tabular-nums shrink-0",
+                tx.type === "income" ? "text-lime-400" : "text-red-400"
+              )}>
+                {tx.type === "income" ? "+" : "-"}{fmt(Math.abs(tx.amount))}
+              </p>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Footer */}
+      <div className="px-5 py-2.5 border-t border-zinc-800/60 shrink-0">
+        <p className="text-[10px] text-zinc-600 text-center">
+          {transactions.length} registro{transactions.length !== 1 ? "s" : ""}
+        </p>
+      </div>
+    </div>
   );
 }

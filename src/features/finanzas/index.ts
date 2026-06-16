@@ -21,5 +21,8 @@ export {
   GoalCard,
   AssignFundsModal,
   MonthlyChartCard,
+  MonthTransactions,
+  AddBudgetModal,
+  AddGoalModal,
 } from './components';
 

@@ -285,13 +285,14 @@ export interface Database {
           user_id: string
           name: string
           description: string | null
-          target: number
+          target: number | null
           accumulated: number
           due_date: string | null
           priority: Database['public']['Enums']['priority_level']
           icon: string
           completed: boolean
           completed_at: string | null
+          pinned: boolean
           created_at: string
           updated_at: string
         }
@@ -300,13 +301,14 @@ export interface Database {
           user_id: string
           name: string
           description?: string | null
-          target: number
+          target?: number | null
           accumulated?: number
           due_date?: string | null
           priority?: Database['public']['Enums']['priority_level']
           icon?: string
           completed?: boolean
           completed_at?: string | null
+          pinned?: boolean
           created_at?: string
           updated_at?: string
         }
@@ -315,13 +317,14 @@ export interface Database {
           user_id?: string
           name?: string
           description?: string | null
-          target?: number
+          target?: number | null
           accumulated?: number
           due_date?: string | null
           priority?: Database['public']['Enums']['priority_level']
           icon?: string
           completed?: boolean
           completed_at?: string | null
+          pinned?: boolean
           created_at?: string
           updated_at?: string
         }

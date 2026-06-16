@@ -1,207 +1,237 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
-import { GoalCard, AssignFundsModal } from "@/features/finanzas";
-import { getSavingsGoals, addFundsToGoal, updateSavingsGoal, deleteSavingsGoal } from "@/features/finanzas/api/goals";
-import { getAccounts, getTotalBalance } from "@/features/finanzas/api/accounts";
+import { GoalCard, AssignFundsModal, AddGoalModal } from "@/features/finanzas";
+import {
+  getSavingsGoals,
+  addFundsToGoal,
+  createSavingsGoal,
+  updateSavingsGoal,
+  deleteSavingsGoal,
+} from "@/features/finanzas/api/goals";
+import { getAccounts } from "@/features/finanzas/api/accounts";
 import { useAuth } from "@/contexts/AuthContext";
-import type { SavingsGoal } from "@/features/finanzas/types";
+import type { SavingsGoal, Account } from "@/features/finanzas/types";
+
+const MAX_PINS = 5;
+
+const fmt = (v: number) =>
+  new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(v);
 
 export default function FinanzasAhorrosPage() {
   const { user } = useAuth();
-  const [goals, setGoals] = useState<SavingsGoal[]>([]);
-  const [totalBalance, setTotalBalance] = useState<number>(0);
-  const [accounts, setAccounts] = useState<any[]>([]);
-  const [completedGoals, setCompletedGoals] = useState<Set<string>>(new Set());
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedGoal, setSelectedGoal] = useState<SavingsGoal | null>(null);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (user) {
-      loadData();
-    }
-  }, [user]);
+  const [goals,    setGoals]    = useState<SavingsGoal[]>([]);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [loading,  setLoading]  = useState(true);
 
-  const loadData = async () => {
+  const [goalModalOpen,   setGoalModalOpen]   = useState(false);
+  const [editingGoal,     setEditingGoal]     = useState<SavingsGoal | undefined>(undefined);
+  const [assignModalOpen, setAssignModalOpen] = useState(false);
+  const [selectedGoal,    setSelectedGoal]    = useState<SavingsGoal | null>(null);
+
+  const loadData = useCallback(async () => {
     if (!user) return;
     setLoading(true);
-    const [goalsData, balance, accountsData] = await Promise.all([
+    const [goalsData, accountsData] = await Promise.all([
       getSavingsGoals(user.id),
-      getTotalBalance(user.id),
-      getAccounts(user.id)
+      getAccounts(user.id),
     ]);
-    if (goalsData) {
-      setGoals(goalsData);
-      const completed = new Set(goalsData.filter(g => g.completed).map(g => g.id));
-      setCompletedGoals(completed);
-    }
-    if (balance !== null) setTotalBalance(balance);
+    if (goalsData)    setGoals(goalsData);
     if (accountsData) setAccounts(accountsData);
     setLoading(false);
+  }, [user]);
+
+  useEffect(() => { loadData(); }, [loadData]);
+
+  const handleCreateGoal = async (
+    data: Omit<SavingsGoal, "id" | "user_id" | "accumulated" | "completed" | "completed_at" | "pinned" | "created_at" | "updated_at">
+  ) => {
+    if (!user) return;
+    await createSavingsGoal(user.id, data);
+    await loadData();
+  };
+
+  const handleEditGoal = async (
+    data: Omit<SavingsGoal, "id" | "user_id" | "accumulated" | "completed" | "completed_at" | "pinned" | "created_at" | "updated_at">
+  ) => {
+    if (!editingGoal) return;
+    await updateSavingsGoal(editingGoal.id, data);
+    setEditingGoal(undefined);
+    await loadData();
   };
 
   const handleAssignFunds = (goalId: string) => {
     const goal = goals.find((g) => g.id === goalId);
-    if (goal) {
-      setSelectedGoal(goal);
-      setIsModalOpen(true);
-    }
+    if (goal) { setSelectedGoal(goal); setAssignModalOpen(true); }
   };
 
-  const handleSubmitFunds = async (goalId: string, amount: number) => {
-    if (!user || accounts.length === 0) return;
-    // Use first active account or wallet/savings account
-    const defaultAccount = accounts.find(a => a.type === 'wallet' || a.type === 'savings') || accounts[0];
-    const success = await addFundsToGoal(user.id, goalId, defaultAccount.id, amount);
-    if (success) {
-      await loadData();
-    }
+  const handleSubmitFunds = async (goalId: string, accountId: string, amount: number) => {
+    if (!user) return;
+    await addFundsToGoal(user.id, goalId, accountId, amount);
+    await loadData();
   };
 
   const handleToggleComplete = async (goalId: string) => {
-    if (!user) return;
-    const goal = goals.find(g => g.id === goalId);
+    const goal = goals.find((g) => g.id === goalId);
     if (!goal) return;
-    
-    const newCompleted = !goal.completed;
-    const success = await updateSavingsGoal(goalId, { completed: newCompleted });
-    
-    if (success) {
-      const newCompletedSet = new Set(completedGoals);
-      if (newCompleted) {
-        newCompletedSet.add(goalId);
-      } else {
-        newCompletedSet.delete(goalId);
-      }
-      setCompletedGoals(newCompletedSet);
-      await loadData();
-    }
+    await updateSavingsGoal(goalId, { completed: !goal.completed });
+    await loadData();
   };
 
-  const handleDeleteGoal = async (goalId: string) => {
-    if (!user) return;
-    try {
-      await deleteSavingsGoal(goalId);
-      await loadData();
-    } catch (error) {
-      console.error('Error deleting goal:', error);
-    }
+  const handleTogglePin = async (goalId: string) => {
+    const goal = goals.find((g) => g.id === goalId);
+    if (!goal) return;
+    const pinnedCount = goals.filter((g) => g.pinned).length;
+    if (!goal.pinned && pinnedCount >= MAX_PINS) return; // cap reached
+    await updateSavingsGoal(goalId, { pinned: !goal.pinned });
+    await loadData();
   };
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("es-ES", {
-      style: "currency",
-      currency: "EUR",
-    }).format(amount);
+  const handleDelete = async (goalId: string) => {
+    await deleteSavingsGoal(goalId);
+    await loadData();
   };
 
-  // Calcular totales
-  const totalTarget = goals.reduce((sum, g) => sum + g.target, 0);
-  const totalAccumulated = goals.reduce((sum, g) => sum + g.accumulated, 0);
-  const totalRemaining = totalTarget - totalAccumulated;
-  const completedCount = completedGoals.size;
+  const openCreate = () => { setEditingGoal(undefined); setGoalModalOpen(true); };
+  const openEdit   = (goal: SavingsGoal) => { setEditingGoal(goal); setGoalModalOpen(true); };
+
+  const totalTarget      = goals.reduce((s, g) => s + (g.target ?? 0), 0);
+  const totalAccumulated = goals.reduce((s, g) => s + g.accumulated, 0);
+  const totalRemaining   = totalTarget - totalAccumulated;
+  const completedCount   = goals.filter((g) => g.completed).length;
+  const overallPct       = totalTarget > 0 ? Math.round((totalAccumulated / totalTarget) * 100) : 0;
+  const pinnedCount      = goals.filter((g) => g.pinned).length;
+  const canPin           = pinnedCount < MAX_PINS;
+
+  const activeGoals    = goals.filter((g) => !g.completed);
+  const completedGoals = goals.filter((g) => g.completed);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Ahorros y Objetivos</h1>
-          <p className="text-slate-600 dark:text-slate-400">Gestión de metas de ahorro compartidas</p>
+          <h1 className="text-xl font-semibold text-zinc-100 tracking-tight">Ahorros</h1>
+          <p className="text-xs text-zinc-500 mt-0.5">Objetivos de ahorro compartidos</p>
         </div>
-        <button className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors">
-          <Icon name={iconsMap.add} size={18} />
-          Nuevo Objetivo
+        <button
+          onClick={openCreate}
+          className="flex items-center gap-2 px-4 py-2 bg-lime-400 hover:bg-lime-300 text-zinc-950 text-xs font-semibold rounded-lg transition-colors"
+        >
+          <Icon name={iconsMap.add} size={13} />
+          Nuevo objetivo
         </button>
       </div>
 
-      {/* Resumen */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-6">
-          <p className="text-sm font-medium text-slate-600 dark:text-slate-400 mb-2">
-            Hucha Disponible
-          </p>
-          <p className="text-2xl font-bold text-green-600 dark:text-green-400">
-            {formatCurrency(totalBalance)}
-          </p>
-        </div>
-
-        <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-6">
-          <p className="text-sm font-medium text-slate-600 dark:text-slate-400 mb-2">Meta Total</p>
-          <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">
-            {formatCurrency(totalTarget)}
-          </p>
-        </div>
-
-        <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-6">
-          <p className="text-sm font-medium text-slate-600 dark:text-slate-400 mb-2">Acumulado</p>
-          <p className="text-2xl font-bold text-green-600 dark:text-green-400">
-            {formatCurrency(totalAccumulated)}
-          </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            {Math.round((totalAccumulated / totalTarget) * 100)}% del total
-          </p>
-        </div>
-
-        <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-6">
-          <p className="text-sm font-medium text-slate-600 dark:text-slate-400 mb-2">
-            Falta Ahorrar
-          </p>
-          <p className="text-2xl font-bold text-orange-600 dark:text-orange-400">
-            {formatCurrency(totalRemaining)}
-          </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            {completedCount}/{goals.length} completados
-          </p>
-        </div>
-      </div>
-
-      {/* Objetivos */}
-      <div>
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">Mis Objetivos</h2>
-        {loading ? (
-          <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-12 text-center">
-            <p className="text-slate-600 dark:text-slate-400">Cargando objetivos...</p>
+      {/* Stats */}
+      {!loading && goals.length > 0 && (
+        <div className="grid grid-cols-4 gap-px bg-zinc-800/40 rounded-xl overflow-hidden max-w-3xl">
+          <div className="bg-zinc-900 px-5 py-4">
+            <p className="text-[10px] font-medium tracking-widest uppercase text-zinc-600 mb-1">Meta total</p>
+            <p className="text-2xl font-bold font-mono text-zinc-100 tabular-nums">{fmt(totalTarget)}</p>
           </div>
-        ) : goals.length === 0 ? (
-          <div className="bg-white dark:bg-slate-800 rounded-lg border-2 border-dashed border-slate-300 dark:border-slate-600 p-12 text-center">
-            <Icon
-              name={iconsMap.goal}
-              size={40}
-              className="mx-auto text-slate-400 dark:text-slate-500 mb-4"
-            />
-            <p className="text-slate-600 dark:text-slate-400">
-              No hay objetivos de ahorro. Crea uno para comenzar.
+          <div className="bg-zinc-900 px-5 py-4">
+            <p className="text-[10px] font-medium tracking-widest uppercase text-zinc-600 mb-1">Acumulado</p>
+            <p className="text-2xl font-bold font-mono text-lime-400 tabular-nums">{fmt(totalAccumulated)}</p>
+            <p className="text-[10px] text-zinc-600 mt-1">{overallPct}%</p>
+          </div>
+          <div className="bg-zinc-900 px-5 py-4">
+            <p className="text-[10px] font-medium tracking-widest uppercase text-zinc-600 mb-1">Falta</p>
+            <p className="text-2xl font-bold font-mono text-zinc-300 tabular-nums">{fmt(totalRemaining)}</p>
+          </div>
+          <div className="bg-zinc-900 px-5 py-4">
+            <p className="text-[10px] font-medium tracking-widest uppercase text-zinc-600 mb-1">Completados</p>
+            <p className="text-2xl font-bold font-mono text-zinc-100 tabular-nums">
+              {completedCount}
+              <span className="text-sm text-zinc-500 font-medium ml-1">/ {goals.length}</span>
             </p>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {goals.map((goal) => (
-              <GoalCard
-                key={goal.id}
-                goal={goal}
-                isCompleted={completedGoals.has(goal.id)}
-                onAssignFunds={handleAssignFunds}
-                onToggleComplete={handleToggleComplete}
-                onDelete={handleDeleteGoal}
-              />
-            ))}
-          </div>
-        )}
-      </div>
+        </div>
+      )}
 
-      {/* Modal */}
+      {/* Goals */}
+      {loading ? (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {[...Array(3)].map((_, i) => (
+            <div key={i} className="bg-zinc-900 border border-zinc-800/60 rounded-xl h-56 animate-pulse" />
+          ))}
+        </div>
+      ) : goals.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-24 gap-3">
+          <div className="p-4 bg-zinc-800/50 rounded-2xl">
+            <Icon name={iconsMap.goal} size={28} className="text-zinc-600" />
+          </div>
+          <div className="text-center">
+            <p className="text-sm font-medium text-zinc-400">Sin objetivos de ahorro</p>
+            <p className="text-xs text-zinc-600 mt-0.5">Crea tu primera meta para empezar</p>
+          </div>
+          <button onClick={openCreate} className="text-xs text-lime-400 hover:text-lime-300 transition-colors mt-1">
+            Crear primer objetivo →
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {activeGoals.length > 0 && (
+            <div>
+              {completedGoals.length > 0 && (
+                <p className="text-[10px] font-semibold tracking-widest uppercase text-zinc-600 mb-3">En progreso</p>
+              )}
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {activeGoals.map((goal) => (
+                  <GoalCard
+                    key={goal.id}
+                    goal={goal}
+                    onAssignFunds={handleAssignFunds}
+                    onToggleComplete={handleToggleComplete}
+                    onEdit={openEdit}
+                    onDelete={handleDelete}
+                    onTogglePin={handleTogglePin}
+                    canPin={canPin || goal.pinned}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {completedGoals.length > 0 && (
+            <div>
+              <p className="text-[10px] font-semibold tracking-widest uppercase text-zinc-600 mb-3">Completados</p>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {completedGoals.map((goal) => (
+                  <GoalCard
+                    key={goal.id}
+                    goal={goal}
+                    onAssignFunds={handleAssignFunds}
+                    onToggleComplete={handleToggleComplete}
+                    onEdit={openEdit}
+                    onDelete={handleDelete}
+                    onTogglePin={handleTogglePin}
+                    canPin={canPin || goal.pinned}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      <AddGoalModal
+        isOpen={goalModalOpen}
+        onClose={() => { setGoalModalOpen(false); setEditingGoal(undefined); }}
+        onSubmit={editingGoal ? handleEditGoal : handleCreateGoal}
+        editingGoal={editingGoal}
+      />
+
       <AssignFundsModal
-        isOpen={isModalOpen}
-        onClose={() => {
-          setIsModalOpen(false);
-          setSelectedGoal(null);
-        }}
+        isOpen={assignModalOpen}
+        onClose={() => { setAssignModalOpen(false); setSelectedGoal(null); }}
         onSubmit={handleSubmitFunds}
         goal={selectedGoal}
-        availableBalance={totalBalance}
+        accounts={accounts}
       />
     </div>
   );

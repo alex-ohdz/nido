@@ -3,176 +3,145 @@
 import { useState, useEffect } from "react";
 import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
-import type { SavingsGoal } from "../types";
+import type { SavingsGoal, Account } from "../types";
 
 interface AssignFundsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (goalId: string, amount: number) => void;
+  onSubmit: (goalId: string, accountId: string, amount: number) => void;
   goal: SavingsGoal | null;
-  availableBalance: number;
+  accounts: Account[];
 }
 
-export function AssignFundsModal({
-  isOpen,
-  onClose,
-  onSubmit,
-  goal,
-  availableBalance,
-}: AssignFundsModalProps) {
-  const [amount, setAmount] = useState("");
-  const [error, setError] = useState("");
+const fmt = (v: number) =>
+  new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(v);
+
+const inputClass =
+  "w-full px-3 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-lime-400/60 focus:ring-1 focus:ring-lime-400/20 transition-colors";
+
+export function AssignFundsModal({ isOpen, onClose, onSubmit, goal, accounts }: AssignFundsModalProps) {
+  const [amount, setAmount]       = useState("");
+  const [accountId, setAccountId] = useState("");
+  const [error, setError]         = useState("");
 
   useEffect(() => {
     if (isOpen) {
-      setAmount("");
-      setError("");
+      setAmount(""); setError("");
+      const def = accounts.find((a) => a.type === "wallet" || a.type === "savings") || accounts[0];
+      setAccountId(def?.id || "");
     }
-  }, [isOpen]);
+  }, [isOpen, accounts]);
 
   if (!isOpen || !goal) return null;
 
-  const remaining = goal.target - goal.accumulated;
-  const maxAmount = Math.min(availableBalance, remaining);
-
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat("es-ES", {
-      style: "currency",
-      currency: "EUR",
-    }).format(value);
-  };
+  const selectedAccount = accounts.find((a) => a.id === accountId);
+  const available  = selectedAccount?.current_balance ?? 0;
+  const remaining  = goal.target != null ? goal.target - goal.accumulated : null;
+  const maxAmount  = remaining != null ? Math.min(available, remaining) : available;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const numAmount = parseFloat(amount);
-
-    if (!amount || isNaN(numAmount) || numAmount <= 0) {
-      setError("Ingresa una cantidad válida");
-      return;
-    }
-
-    if (numAmount > availableBalance) {
-      setError("Saldo insuficiente en la hucha");
-      return;
-    }
-
-    if (numAmount > remaining) {
-      setError(`El máximo necesario es ${formatCurrency(remaining)}`);
-      return;
-    }
-
-    onSubmit(goal.id, numAmount);
+    const n = parseFloat(amount);
+    if (!amount || isNaN(n) || n <= 0) { setError("Ingresa una cantidad válida"); return; }
+    if (n > available)  { setError(`Saldo insuficiente en ${selectedAccount?.name || "la cuenta"}`); return; }
+    if (remaining != null && n > remaining) { setError(`El máximo necesario es ${fmt(remaining)}`); return; }
+    onSubmit(goal.id, accountId, n);
     onClose();
   };
 
-  const setQuickAmount = (percentage: number) => {
-    const quickAmount = (maxAmount * percentage) / 100;
-    setAmount(quickAmount.toFixed(2));
+  const setQuick = (pct: number) => {
+    setAmount((maxAmount * pct / 100).toFixed(2));
     setError("");
   };
 
+  const pct = goal.target ? Math.min((goal.accumulated / goal.target) * 100, 100) : 0;
+
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white dark:bg-slate-800 rounded-lg max-w-md w-full p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+      <div className="bg-zinc-900 border border-zinc-800/60 rounded-xl shadow-2xl w-full max-w-sm mx-4">
+
         {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">Asignar Fondos</h2>
-          <button
-            onClick={onClose}
-            className="p-1 hover:bg-slate-100 dark:hover:bg-slate-700 rounded transition-colors"
-          >
-            <Icon name={iconsMap.close} size={24} className="text-slate-600 dark:text-slate-400" />
+        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-800/60">
+          <div>
+            <h2 className="text-sm font-semibold text-zinc-100">Asignar fondos</h2>
+            <p className="text-[10px] text-zinc-500 mt-0.5 truncate">{goal.name}</p>
+          </div>
+          <button onClick={onClose} className="p-1.5 hover:bg-zinc-800 rounded-lg transition-colors">
+            <Icon name={iconsMap.close} size={16} className="text-zinc-500" />
           </button>
         </div>
 
-        {/* Goal info */}
-        <div className="mb-6 p-4 bg-slate-50 dark:bg-slate-900 rounded-lg">
-          <h3 className="font-semibold text-slate-900 dark:text-white mb-2">{goal.name}</h3>
-          <div className="grid grid-cols-2 gap-4 text-sm">
-            <div>
-              <p className="text-slate-500 dark:text-slate-400">Acumulado</p>
-              <p className="font-semibold text-slate-900 dark:text-white">
-                {formatCurrency(goal.accumulated)}
-              </p>
+        <div className="px-6 py-5 space-y-4">
+          {/* Goal progress snapshot */}
+          <div className="bg-zinc-800/40 rounded-lg p-3 space-y-2">
+            <div className="flex justify-between text-xs">
+              <span className="text-zinc-500">Acumulado</span>
+              <span className="font-mono font-semibold text-zinc-200">
+                {fmt(goal.accumulated)}{goal.target != null ? ` / ${fmt(goal.target)}` : ""}
+              </span>
             </div>
-            <div>
-              <p className="text-slate-500 dark:text-slate-400">Falta</p>
-              <p className="font-semibold text-orange-600 dark:text-orange-400">
-                {formatCurrency(remaining)}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Available balance */}
-        <div className="mb-4">
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            Saldo disponible:{" "}
-            <span className="font-semibold text-green-600 dark:text-green-400">
-              {formatCurrency(availableBalance)}
-            </span>
-          </p>
-        </div>
-
-        {/* Form */}
-        <form onSubmit={handleSubmit}>
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-              Cantidad a asignar
-            </label>
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">€</span>
-              <input
-                type="number"
-                value={amount}
-                onChange={(e) => {
-                  setAmount(e.target.value);
-                  setError("");
-                }}
-                step="0.01"
-                placeholder="0.00"
-                className="w-full pl-8 pr-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
-            </div>
-            {error && <p className="mt-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
+            {goal.target != null && (
+              <>
+                <div className="h-1.5 bg-zinc-700 rounded-full overflow-hidden">
+                  <div className="h-full bg-lime-400 rounded-full" style={{ width: `${pct}%` }} />
+                </div>
+                <div className="flex justify-between text-[10px] text-zinc-600">
+                  <span>{Math.round(pct)}%</span>
+                  {remaining != null && <span>Faltan {fmt(remaining)}</span>}
+                </div>
+              </>
+            )}
           </div>
 
-          {/* Quick amounts */}
-          <div className="mb-6">
-            <p className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-              Asignación rápida
-            </p>
-            <div className="grid grid-cols-4 gap-2">
-              {[25, 50, 75, 100].map((percentage) => (
-                <button
-                  key={percentage}
-                  type="button"
-                  onClick={() => setQuickAmount(percentage)}
-                  className="py-2 px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm font-medium text-slate-900 dark:text-white transition-colors"
-                >
-                  {percentage}%
-                </button>
+          {/* Cuenta origen */}
+          <div>
+            <p className="text-[10px] font-semibold tracking-widest uppercase text-zinc-500 mb-1.5">Cuenta origen</p>
+            <select value={accountId} onChange={(e) => { setAccountId(e.target.value); setError(""); }}
+              className={inputClass}>
+              {accounts.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name} — {fmt(a.current_balance)}
+                </option>
               ))}
-            </div>
+            </select>
           </div>
 
-          {/* Actions */}
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 py-2 px-4 border border-slate-300 dark:border-slate-600 rounded-lg font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              className="flex-1 py-2 px-4 bg-blue-600 hover:bg-blue-700 rounded-lg font-medium text-white transition-colors"
-            >
-              Asignar
-            </button>
-          </div>
-        </form>
+          {/* Cantidad */}
+          <form onSubmit={handleSubmit} className="space-y-3">
+            <div>
+              <p className="text-[10px] font-semibold tracking-widest uppercase text-zinc-500 mb-1.5">Cantidad a asignar</p>
+              <input
+                type="number" step="0.01" min="0.01" value={amount}
+                onChange={(e) => { setAmount(e.target.value); setError(""); }}
+                className={inputClass} placeholder="0.00" autoFocus
+              />
+              {error && <p className="mt-1.5 text-xs text-red-400">{error}</p>}
+            </div>
+
+            {/* Accesos rápidos */}
+            {maxAmount > 0 && (
+              <div className="grid grid-cols-4 gap-1.5">
+                {[25, 50, 75, 100].map((p) => (
+                  <button key={p} type="button" onClick={() => setQuick(p)}
+                    className="py-1.5 bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-300 rounded-lg transition-colors">
+                    {p}%
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="flex gap-2 pt-1">
+              <button type="button" onClick={onClose}
+                className="flex-1 px-4 py-2.5 border border-zinc-700 text-zinc-400 text-sm rounded-lg hover:bg-zinc-800 transition-colors">
+                Cancelar
+              </button>
+              <button type="submit" disabled={!accountId}
+                className="flex-1 px-4 py-2.5 bg-lime-400 hover:bg-lime-300 text-zinc-950 text-sm font-semibold rounded-lg transition-colors disabled:opacity-40">
+                Asignar
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   );

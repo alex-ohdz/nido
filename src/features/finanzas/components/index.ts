@@ -18,3 +18,6 @@ export { BudgetCard } from './BudgetCard';
 export { GoalCard } from './GoalCard';
 export { AssignFundsModal } from './AssignFundsModal';
 export { MonthlyChartCard } from './MonthlyChartCard';
+export { MonthTransactions } from './MonthTransactions';
+export { AddBudgetModal } from './AddBudgetModal';
+export { AddGoalModal } from './AddGoalModal';
