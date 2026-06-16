@@ -1,80 +1,64 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import type { GoalSummary } from "../types";
 
 interface GoalsOverviewProps {
   goals: GoalSummary[];
 }
 
-const priorityColor: Record<GoalSummary["priority"], string> = {
-  high: "bg-rose-100 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300",
-  medium:
-    "bg-amber-100 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300",
-  low: "bg-slate-100 text-slate-600 dark:bg-slate-500/10 dark:text-slate-300",
-};
+const fmt = (v: number) =>
+  new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(v);
 
-const formatCurrency = (value: number) =>
-  new Intl.NumberFormat("es-MX", {
-    style: "currency",
-    currency: "MXN",
-    maximumFractionDigits: 0,
-  }).format(value);
+const priorityDot: Record<GoalSummary["priority"], string> = {
+  high:   "bg-red-400",
+  medium: "bg-amber-400",
+  low:    "bg-zinc-500",
+};
 
 export function GoalsOverview({ goals }: GoalsOverviewProps) {
   return (
-    <Card className="border-slate-200/70 bg-white/90 dark:border-slate-800 dark:bg-slate-900/70">
-      <CardHeader>
-        <CardTitle className="text-lg">Metas y objetivos</CardTitle>
-        <CardDescription>
-          Seguimiento visual sincronizado con el prototipo de nido-diseno.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-5">
-        {goals.map((goal) => {
-          const progress = Math.min(100, Math.round((goal.accumulated / goal.target) * 100));
-          return (
-            <div
-              key={goal.id}
-              className="rounded-2xl border border-slate-200/70 p-4 dark:border-slate-800"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-base font-semibold text-slate-900 dark:text-white">
-                    {goal.name}
-                  </p>
+    <div className="bg-zinc-900 border border-zinc-800/60 rounded-xl flex flex-col h-full">
+      {/* Header */}
+      <div className="px-5 pt-4 pb-3 border-b border-zinc-800/60 shrink-0">
+        <p className="text-[10px] font-semibold tracking-widest uppercase text-zinc-500">Objetivos de ahorro</p>
+      </div>
+
+      {/* Scrollable list */}
+      <div className="overflow-y-auto flex-1 min-h-0">
+        {goals.length === 0 ? (
+          <div className="flex items-center justify-center h-20">
+            <p className="text-xs text-zinc-600">Sin objetivos activos</p>
+          </div>
+        ) : (
+          <div className="px-5 py-3 space-y-4">
+            {goals.map((goal) => {
+              const pct = Math.min(100, goal.percentage);
+              return (
+                <div key={goal.id}>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", priorityDot[goal.priority])} />
+                      <p className="text-xs font-medium text-zinc-200 truncate">{goal.name}</p>
+                    </div>
+                    <p className="text-[10px] text-zinc-500 shrink-0 ml-2">{pct}%</p>
+                  </div>
+                  <div className="h-1 w-full bg-zinc-800 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-lime-400 rounded-full transition-all"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <div className="flex justify-between mt-1">
+                    <p className="text-[10px] text-zinc-600 font-mono">{fmt(goal.accumulated)}</p>
+                    <p className="text-[10px] text-zinc-600 font-mono">{fmt(goal.target)}</p>
+                  </div>
                 </div>
-                <Badge className={priorityColor[goal.priority]}>
-                  {goal.priority}
-                </Badge>
-              </div>
-              <div className="mt-4 space-y-2">
-                <div className="flex items-center justify-between text-sm text-slate-500 dark:text-slate-400">
-                  <span>{formatCurrency(goal.accumulated)}</span>
-                  <span>{formatCurrency(goal.target)}</span>
-                </div>
-                <div className="h-2.5 w-full rounded-full bg-slate-100 dark:bg-slate-800">
-                  <div
-                    className="h-full rounded-full bg-blue-500"
-                    style={{ width: `${progress}%` }}
-                  />
-                </div>
-                <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                  <span>{progress}% completado</span>
-                  <span>{goal.dueDate || "Sin fecha"}</span>
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </CardContent>
-    </Card>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

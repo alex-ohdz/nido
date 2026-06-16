@@ -2,52 +2,48 @@
 
 import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
-import type { Category } from "../types";
+import type { Category, Person } from "../types";
 
 interface FiltersBarProps {
-  filters: {
-    month: string;
-    category: string;
-    person: string;
-    searchText: string;
-  };
+  filters: { month: string; category: string; person: string; searchText: string };
   categories: Category[];
-  onFilterChange: (filters: any) => void;
+  persons: Person[];
+  onFilterChange: (filters: FiltersBarProps["filters"]) => void;
 }
 
 const months = [
   { value: "all", label: "Todos los meses" },
-  { value: "0", label: "Enero" },
-  { value: "1", label: "Febrero" },
-  { value: "2", label: "Marzo" },
-  { value: "3", label: "Abril" },
-  { value: "4", label: "Mayo" },
-  { value: "5", label: "Junio" },
-  { value: "6", label: "Julio" },
-  { value: "7", label: "Agosto" },
-  { value: "8", label: "Septiembre" },
-  { value: "9", label: "Octubre" },
-  { value: "10", label: "Noviembre" },
-  { value: "11", label: "Diciembre" },
+  { value: "0",  label: "Enero"      }, { value: "1",  label: "Febrero"    },
+  { value: "2",  label: "Marzo"      }, { value: "3",  label: "Abril"      },
+  { value: "4",  label: "Mayo"       }, { value: "5",  label: "Junio"      },
+  { value: "6",  label: "Julio"      }, { value: "7",  label: "Agosto"     },
+  { value: "8",  label: "Septiembre" }, { value: "9",  label: "Octubre"    },
+  { value: "10", label: "Noviembre"  }, { value: "11", label: "Diciembre"  },
 ];
 
-export function FiltersBar({ filters, categories, onFilterChange }: FiltersBarProps) {
+const selectClass =
+  "w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-xs text-zinc-200 focus:outline-none focus:border-lime-400/60 transition-colors appearance-none cursor-pointer";
+
+export function FiltersBar({ filters, categories, persons, onFilterChange }: FiltersBarProps) {
+  const active = filters.month !== "all" || filters.category !== "all" || filters.person !== "all" || filters.searchText !== "";
+
   return (
-    <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
-      <div className="grid gap-4 md:grid-cols-4">
+    <div className="bg-zinc-900 border border-zinc-800/60 rounded-xl p-4">
+      <div className="grid gap-3 grid-cols-2 md:grid-cols-4">
+
         {/* Búsqueda */}
         <div className="relative">
           <Icon
             name={iconsMap.search}
-            size={18}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            size={13}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none"
           />
           <input
             type="text"
-            placeholder="Buscar..."
+            placeholder="Buscar…"
             value={filters.searchText}
             onChange={(e) => onFilterChange({ ...filters, searchText: e.target.value })}
-            className="w-full pl-10 pr-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            className="w-full pl-8 pr-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-xs text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-lime-400/60 transition-colors"
           />
         </div>
 
@@ -55,12 +51,10 @@ export function FiltersBar({ filters, categories, onFilterChange }: FiltersBarPr
         <select
           value={filters.month}
           onChange={(e) => onFilterChange({ ...filters, month: e.target.value })}
-          className="px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"
+          className={selectClass}
         >
-          {months.map((month) => (
-            <option key={month.value} value={month.value}>
-              {month.label}
-            </option>
+          {months.map((m) => (
+            <option key={m.value} value={m.value}>{m.label}</option>
           ))}
         </select>
 
@@ -68,26 +62,37 @@ export function FiltersBar({ filters, categories, onFilterChange }: FiltersBarPr
         <select
           value={filters.category}
           onChange={(e) => onFilterChange({ ...filters, category: e.target.value })}
-          className="px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"
+          className={selectClass}
         >
           <option value="all">Todas las categorías</option>
           {categories.map((cat) => (
-            <option key={cat.id} value={cat.id}>
-              {cat.name}
-            </option>
+            <option key={cat.id} value={cat.id}>{cat.name}</option>
           ))}
         </select>
 
         {/* Persona */}
-        <select
-          value={filters.person}
-          onChange={(e) => onFilterChange({ ...filters, person: e.target.value })}
-          className="px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"
-        >
-          <option value="all">Todas las personas</option>
-          <option value="Ivett">Ivett</option>
-          <option value="Alex">Alex</option>
-        </select>
+        <div className="flex gap-2">
+          <select
+            value={filters.person}
+            onChange={(e) => onFilterChange({ ...filters, person: e.target.value })}
+            className={`${selectClass} flex-1`}
+          >
+            <option value="all">Todas las personas</option>
+            {persons.map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
+          {active && (
+            <button
+              onClick={() => onFilterChange({ month: "all", category: "all", person: "all", searchText: "" })}
+              className="px-3 py-2 border border-zinc-700 text-zinc-500 text-xs rounded-lg hover:bg-zinc-800 hover:text-zinc-300 transition-colors whitespace-nowrap shrink-0"
+              title="Limpiar filtros"
+            >
+              ✕
+            </button>
+          )}
+        </div>
+
       </div>
     </div>
   );

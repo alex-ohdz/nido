@@ -1,78 +1,58 @@
 "use client";
 
-import { Icon } from "@/components/ui";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { iconsMap } from "@/lib";
-import { cn } from "@/lib/utils";
 import type { Account } from "../types";
-import { getAccountTypeIcon } from "../utils/formatters";
 
 interface AccountsOverviewProps {
   accounts: Account[];
 }
 
+const fmt = (v: number) =>
+  new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(v);
+
+const typeLabel: Record<string, string> = {
+  bank:        "Bancaria",
+  cash:        "Efectivo",
+  credit_card: "Tarjeta",
+  wallet:      "Wallet",
+  savings:     "Ahorro",
+};
+
 export function AccountsOverview({ accounts }: AccountsOverviewProps) {
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("es-ES", {
-      style: "currency",
-      currency: "EUR",
-    }).format(amount);
-  };
+  const total = accounts.reduce((s, a) => s + a.current_balance, 0);
 
   return (
-    <Card className="h-full border-slate-200/70 bg-white/90 dark:border-slate-800 dark:bg-slate-900/70">
-      <CardHeader className="pb-4">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <CardTitle className="text-lg">Distribución de cuentas</CardTitle>
-            <CardDescription>
-              Gestión de cuentas bancarias y efectivo
-            </CardDescription>
+    <div className="bg-zinc-900 border border-zinc-800/60 rounded-xl flex flex-col h-full">
+      {/* Header */}
+      <div className="px-5 pt-4 pb-3 border-b border-zinc-800/60 shrink-0 flex items-baseline justify-between">
+        <p className="text-[10px] font-semibold tracking-widest uppercase text-zinc-500">Cuentas</p>
+        <p className="text-xs font-bold font-mono text-zinc-100">{fmt(total)}</p>
+      </div>
+
+      {/* Scrollable list */}
+      <div className="overflow-y-auto flex-1 min-h-0">
+        {accounts.length === 0 ? (
+          <div className="flex items-center justify-center h-20">
+            <p className="text-xs text-zinc-600">Sin cuentas</p>
           </div>
-          <Button variant="ghost" size="sm" className="gap-2 text-emerald-600">
-            <Icon name={iconsMap.arrowLeftRight} size={16} />
-            Transferir
-          </Button>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-5">
-        {accounts.map((account) => (
-          <div
-            key={account.id}
-            className="flex items-center justify-between gap-4 rounded-2xl border border-slate-200/70 p-4 dark:border-slate-800"
-          >
-            <div className="flex items-center gap-4">
-              <span
-                className={cn(
-                  "flex h-12 w-12 items-center justify-center rounded-2xl text-white bg-blue-600"
-                )}
-              >
-                <Icon name={getAccountTypeIcon(account.type)} size={24} />
-              </span>
-              <div>
-                <p className="font-semibold text-slate-900 dark:text-white">
-                  {account.name}
-                </p>
-                <p className="text-sm capitalize text-slate-500 dark:text-slate-400">
-                  {account.type.replace(/_/g, ' ')}
-                </p>
+        ) : (
+          accounts.map((account) => (
+            <div
+              key={account.id}
+              className="flex items-center justify-between gap-3 px-5 py-3 border-b border-zinc-800/40 last:border-0 hover:bg-zinc-800/30 transition-colors duration-100"
+            >
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-zinc-200 truncate">{account.name}</p>
+                <p className="text-[10px] text-zinc-600">{typeLabel[account.type] ?? account.type}</p>
               </div>
-            </div>
-            <div className="text-right">
-              <p className="text-lg font-semibold text-slate-900 dark:text-white">
-                {formatCurrency(account.current_balance)}
+              <p className={`text-xs font-bold font-mono tabular-nums shrink-0 ${
+                account.current_balance >= 0 ? "text-zinc-100" : "text-red-400"
+              }`}>
+                {fmt(account.current_balance)}
               </p>
             </div>
-          </div>
-        ))}
-      </CardContent>
-    </Card>
+          ))
+        )}
+      </div>
+    </div>
   );
 }

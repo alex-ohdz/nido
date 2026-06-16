@@ -14,51 +14,44 @@ interface FinanzasSidebarItemProps {
 }
 
 export function FinanzasSidebarItem({
-  icon,
-  label,
-  href,
-  isCollapsed = false,
-  onClick,
-  isActive = false,
+  icon, label, href, isCollapsed = false, onClick, isActive = false,
 }: FinanzasSidebarItemProps) {
   const content = (
     <>
       <div className="w-5 h-5 flex items-center justify-center shrink-0">
         <Icon
           name={icon}
-          size={20}
-          className={cn(isActive ? "text-white" : "text-slate-700 dark:text-white")}
+          size={16}
+          className={cn(
+            "transition-colors duration-150",
+            isActive ? "text-lime-400" : "text-zinc-500"
+          )}
         />
       </div>
-
-      <span
-        className={cn(
-          "text-sm font-mono whitespace-nowrap transition-all duration-200 overflow-hidden",
-          isActive ? "text-white" : "text-slate-700 dark:text-white",
-          isCollapsed ? "opacity-0 w-0" : "opacity-100 w-auto ml-3"
-        )}
-      >
+      <span className={cn(
+        "text-[13px] font-medium whitespace-nowrap transition-all duration-200 overflow-hidden",
+        isActive ? "text-lime-400" : "text-zinc-400",
+        isCollapsed ? "opacity-0 w-0" : "opacity-100 ml-3"
+      )}>
         {label}
       </span>
     </>
   );
 
   const itemClasses = cn(
-    "relative flex items-center p-3 rounded-lg cursor-pointer transition-colors duration-200",
-    "hover:bg-slate-200 dark:hover:bg-sky-950/70",
-    isActive && "bg-emerald-600 dark:bg-emerald-700 hover:bg-emerald-600 dark:hover:bg-emerald-700"
+    "relative flex items-center py-2.5 px-3 rounded-lg cursor-pointer transition-all duration-150",
+    isActive ? "bg-lime-400/10" : "hover:bg-zinc-800/50"
   );
 
   return (
-    <li>
+    <li className="relative">
+      {isActive && (
+        <span className="absolute left-0 top-2 bottom-2 w-0.5 bg-lime-400 rounded-r-full" />
+      )}
       {href ? (
-        <Link href={href} onClick={onClick} className={itemClasses}>
-          {content}
-        </Link>
+        <Link href={href} onClick={onClick} className={itemClasses}>{content}</Link>
       ) : (
-        <div onClick={onClick} className={itemClasses}>
-          {content}
-        </div>
+        <div onClick={onClick} className={itemClasses}>{content}</div>
       )}
     </li>
   );

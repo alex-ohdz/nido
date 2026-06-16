@@ -2,6 +2,7 @@
 
 import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
+import { cn } from "@/lib/utils";
 import type { Account } from "../types";
 
 interface AccountsTableProps {
@@ -10,106 +11,100 @@ interface AccountsTableProps {
   onDelete: (accountId: string) => void;
 }
 
-const accountTypeIcons = {
-  bank: iconsMap.finance,
-  cash: iconsMap.receipt,
-  savings: iconsMap.savings,
+const typeIcon: Record<string, string> = {
+  bank:        iconsMap.finance,
+  cash:        iconsMap.receipt,
+  savings:     iconsMap.savings,
   credit_card: iconsMap.creditCard,
-  wallet: iconsMap.other,
+  wallet:      iconsMap.other,
 };
 
-export function AccountsTable({ accounts, onEdit, onDelete }: AccountsTableProps) {
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("es-ES", {
-      style: "currency",
-      currency: "EUR",
-    }).format(amount);
-  };
+const typeLabel: Record<string, string> = {
+  bank:        "Bancaria",
+  cash:        "Efectivo",
+  savings:     "Ahorro",
+  credit_card: "Tarjeta",
+  wallet:      "Wallet",
+};
 
+const fmt = (v: number) =>
+  new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(v);
+
+export function AccountsTable({ accounts, onEdit, onDelete }: AccountsTableProps) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full">
         <thead>
-          <tr className="border-b border-slate-200 dark:border-slate-700">
-            <th className="text-left py-3 px-4 text-sm font-medium text-slate-600 dark:text-slate-400">
+          <tr className="border-b border-zinc-800/60">
+            <th className="text-left py-3 px-5 text-[10px] font-semibold tracking-widest uppercase text-zinc-500">
               Nombre
             </th>
-            <th className="text-left py-3 px-4 text-sm font-medium text-slate-600 dark:text-slate-400">
+            <th className="text-left py-3 px-5 text-[10px] font-semibold tracking-widest uppercase text-zinc-500">
               Tipo
             </th>
-            <th className="text-right py-3 px-4 text-sm font-medium text-slate-600 dark:text-slate-400">
+            <th className="text-right py-3 px-5 text-[10px] font-semibold tracking-widest uppercase text-zinc-500">
               Saldo
             </th>
-            <th className="text-center py-3 px-4 text-sm font-medium text-slate-600 dark:text-slate-400">
+            <th className="text-center py-3 px-5 text-[10px] font-semibold tracking-widest uppercase text-zinc-500">
               Estado
             </th>
-            <th className="text-center py-3 px-4 text-sm font-medium text-slate-600 dark:text-slate-400">
-              Acciones
-            </th>
+            <th className="py-3 px-5" />
           </tr>
         </thead>
         <tbody>
           {accounts.map((account) => (
             <tr
               key={account.id}
-              className="border-b border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+              className="border-b border-zinc-800/40 last:border-0 hover:bg-zinc-800/30 transition-colors duration-100"
             >
-              <td className="py-4 px-4">
-                <div className="font-medium text-slate-900 dark:text-slate-100">
-                  {account.name}
-                </div>
+              <td className="py-3.5 px-5">
+                <p className="text-sm font-medium text-zinc-100">{account.name}</p>
               </td>
-              <td className="py-4 px-4">
+              <td className="py-3.5 px-5">
                 <div className="flex items-center gap-2">
                   <Icon
-                    name={accountTypeIcons[account.type]}
-                    size={18}
-                    className="text-slate-600 dark:text-slate-400"
+                    name={typeIcon[account.type] ?? iconsMap.other}
+                    size={14}
+                    className="text-zinc-500 shrink-0"
                   />
-                  <span className="text-sm text-slate-600 dark:text-slate-400">
-                    {account.type}
+                  <span className="text-xs text-zinc-400">
+                    {typeLabel[account.type] ?? account.type}
                   </span>
                 </div>
               </td>
-              <td className="py-4 px-4 text-right">
-                <span className="font-semibold text-slate-900 dark:text-slate-100">
-                  {formatCurrency(account.current_balance)}
+              <td className="py-3.5 px-5 text-right">
+                <span className={cn(
+                  "text-sm font-bold font-mono tabular-nums",
+                  account.current_balance >= 0 ? "text-zinc-100" : "text-red-400"
+                )}>
+                  {fmt(account.current_balance)}
                 </span>
               </td>
-              <td className="py-4 px-4 text-center">
-                <span
-                  className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                    account.status === "active"
-                      ? "bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-400"
-                      : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-                  }`}
-                >
+              <td className="py-3.5 px-5 text-center">
+                <span className={cn(
+                  "inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-wide",
+                  account.status === "active"
+                    ? "bg-lime-400/10 text-lime-400"
+                    : "bg-zinc-800 text-zinc-500"
+                )}>
                   {account.status === "active" ? "Activa" : "Inactiva"}
                 </span>
               </td>
-              <td className="py-4 px-4">
-                <div className="flex items-center justify-center gap-2">
+              <td className="py-3.5 px-5">
+                <div className="flex items-center justify-end gap-1">
                   <button
                     onClick={() => onEdit(account)}
-                    className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors"
+                    className="p-1.5 hover:bg-zinc-700/60 rounded-lg transition-colors"
                     title="Editar"
                   >
-                    <Icon
-                      name={iconsMap.edit}
-                      size={18}
-                      className="text-slate-600 dark:text-slate-400"
-                    />
+                    <Icon name={iconsMap.edit} size={14} className="text-zinc-500 hover:text-zinc-300" />
                   </button>
                   <button
                     onClick={() => onDelete(account.id)}
-                    className="p-1.5 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg transition-colors"
+                    className="p-1.5 hover:bg-red-400/10 rounded-lg transition-colors"
                     title="Eliminar"
                   >
-                    <Icon
-                      name={iconsMap.delete}
-                      size={18}
-                      className="text-red-600 dark:text-red-400"
-                    />
+                    <Icon name={iconsMap.delete} size={14} className="text-zinc-500 hover:text-red-400" />
                   </button>
                 </div>
               </td>
