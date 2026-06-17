@@ -65,7 +65,7 @@ export function MonthlyChartCard({ data }: MonthlyChartCardProps) {
   const [view, setView] = useState<ViewMode>("both");
 
   return (
-    <div className="bg-zinc-900 border border-zinc-800/60 p-5 rounded-xl">
+    <div className="bg-zinc-900 border border-zinc-800/60 p-5 rounded-xl h-full min-h-0 flex flex-col">
       {/* Header */}
       <div className="flex items-center justify-between mb-5">
         <div>
@@ -90,35 +90,37 @@ export function MonthlyChartCard({ data }: MonthlyChartCardProps) {
 
       {/* Chart */}
       {data.length === 0 ? (
-        <div className="h-36 flex flex-col items-center justify-center gap-2">
+        <div className="h-full min-h-36 flex flex-col items-center justify-center gap-2">
           <p className="text-xs text-zinc-600">Sin datos para mostrar</p>
         </div>
       ) : (
-        <ResponsiveContainer width="100%" height={150}>
-          <BarChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }} barSize={view === "both" ? 8 : 16}>
-            <CartesianGrid strokeDasharray="2 4" stroke="#27272a" vertical={false} />
-            <XAxis
-              dataKey="month"
-              tick={{ fontSize: 10, fill: "#52525b" }}
-              axisLine={false}
-              tickLine={false}
-            />
-            <YAxis
-              tick={{ fontSize: 10, fill: "#52525b" }}
-              tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`}
-              axisLine={false}
-              tickLine={false}
-              width={32}
-            />
-            <Tooltip content={<CustomTooltip />} cursor={{ fill: "#ffffff08" }} />
-            {(view === "income" || view === "both") && (
-              <Bar dataKey="income" name="Ingresos" fill="#a3e635" radius={[2, 2, 0, 0]} />
-            )}
-            {(view === "expense" || view === "both") && (
-              <Bar dataKey="expense" name="Gastos" fill="#f87171" radius={[2, 2, 0, 0]} />
-            )}
-          </BarChart>
-        </ResponsiveContainer>
+        <div className="flex-1 min-h-0">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }} barSize={view === "both" ? 8 : 16}>
+              <CartesianGrid strokeDasharray="2 4" stroke="#27272a" vertical={false} />
+              <XAxis
+                dataKey="month"
+                tick={{ fontSize: 10, fill: "#52525b" }}
+                axisLine={false}
+                tickLine={false}
+              />
+              <YAxis
+                tick={{ fontSize: 10, fill: "#52525b" }}
+                tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`}
+                axisLine={false}
+                tickLine={false}
+                width={32}
+              />
+              <Tooltip content={<CustomTooltip />} cursor={{ fill: "#ffffff08" }} />
+              {(view === "income" || view === "both") && (
+                <Bar dataKey="income" name="Ingresos" fill="#a3e635" radius={[2, 2, 0, 0]} />
+              )}
+              {(view === "expense" || view === "both") && (
+                <Bar dataKey="expense" name="Gastos" fill="#f87171" radius={[2, 2, 0, 0]} />
+              )}
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
       )}
 
       {/* Legend */}
