@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { metadata as siteMetadata } from "@/config";
-import { ThemeProvider, AuthProvider } from "@/contexts";
+import { AuthProvider } from "@/contexts";
 import { AuthGuard } from "@/components/AuthGuard";
 import "./globals.css";
 
@@ -26,9 +26,7 @@ export default function RootLayout({
     <html lang="en" className={`dark ${geist.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <body className="antialiased" suppressHydrationWarning>
         <AuthProvider>
-          <ThemeProvider>
-            <AuthGuard>{children}</AuthGuard>
-          </ThemeProvider>
+          <AuthGuard>{children}</AuthGuard>
         </AuthProvider>
       </body>
     </html>

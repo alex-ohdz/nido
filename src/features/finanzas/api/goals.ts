@@ -27,37 +27,6 @@ export async function getSavingsGoals(userId: string) {
 }
 
 /**
- * Get active (incomplete) savings goals
- */
-export async function getActiveSavingsGoals(userId: string) {
-  const { data, error } = await supabase
-    .from('savings_goals')
-    .select('*')
-    .eq('user_id', userId)
-    .eq('completed', false)
-    .order('priority', { ascending: true })
-    .order('due_date', { ascending: true });
-
-  if (error) throw error;
-  return data as SavingsGoal[];
-}
-
-/**
- * Get completed savings goals
- */
-export async function getCompletedSavingsGoals(userId: string) {
-  const { data, error } = await supabase
-    .from('savings_goals')
-    .select('*')
-    .eq('user_id', userId)
-    .eq('completed', true)
-    .order('completed_at', { ascending: false });
-
-  if (error) throw error;
-  return data as SavingsGoal[];
-}
-
-/**
  * Get a single savings goal with its transactions
  */
 export async function getSavingsGoalWithTransactions(goalId: string) {
@@ -202,7 +171,7 @@ export async function getSavingsSummary(userId: string) {
 
   return goals.reduce(
     (acc, goal) => {
-      acc.totalTarget += goal.target;
+      acc.totalTarget += goal.target ?? 0;
       acc.totalAccumulated += goal.accumulated;
       if (goal.completed) acc.completedCount++;
       else acc.activeCount++;

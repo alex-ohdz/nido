@@ -7,9 +7,7 @@ import {
   FinanzasSidebarItem,
   FinanzasSidebarFooter,
   Topbar,
-  useSidebar,
-  SidebarProvider,
-} from "@/features/finanzas";
+} from "@/features/finanzas/components";
 import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
 import { useAuth } from "@/contexts";
@@ -36,8 +34,7 @@ const secondaryNavItems = [
   { label: "Configuración", href: "/finanzas/configuracion", icon: iconsMap.settings  },
 ];
 
-function LayoutContent({ children }: { children: ReactNode }) {
-  const { isOpen } = useSidebar();
+function LayoutContent({ children, isOpen }: { children: ReactNode; isOpen: boolean }) {
   return (
     <div className={`flex-1 transition-all duration-300 ${isOpen ? "pl-56" : "pl-20"}`}>
       <div className="fixed top-0 right-0 left-0 z-30">
@@ -68,11 +65,12 @@ export function FinanzasLayout({ children }: FinanzasLayoutProps) {
   const avatarLetter = user?.email?.[0].toUpperCase() ?? "U";
 
   return (
-    <SidebarProvider value={{ isOpen: sidebarOpen, setIsOpen: setSidebarOpen }}>
-      <main className="flex bg-zinc-950 min-h-screen">
+    <main className="flex bg-zinc-950 min-h-screen">
 
         <FinanzasSidebar
           title="nido"
+          isOpen={sidebarOpen}
+          onToggle={() => setSidebarOpen(!sidebarOpen)}
           chevronLeftIcon={iconsMap.chevronLeft}
           chevronRightIcon={iconsMap.chevronRight}
           footer={
@@ -119,7 +117,7 @@ export function FinanzasLayout({ children }: FinanzasLayoutProps) {
           ))}
         </FinanzasSidebar>
 
-        <LayoutContent>{children}</LayoutContent>
+        <LayoutContent isOpen={sidebarOpen}>{children}</LayoutContent>
 
         {/* Logout confirmation modal */}
         {logoutModalOpen && (
@@ -144,7 +142,6 @@ export function FinanzasLayout({ children }: FinanzasLayoutProps) {
             </div>
           </div>
         )}
-      </main>
-    </SidebarProvider>
+    </main>
   );
 }
