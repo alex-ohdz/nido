@@ -81,21 +81,6 @@ export async function updateAccount(accountId: string, updates: AccountUpdate) {
 }
 
 /**
- * Delete an account (soft delete by setting status to inactive)
- */
-export async function deactivateAccount(accountId: string) {
-  const { data, error } = await supabase
-    .from('accounts')
-    .update({ status: 'inactive' })
-    .eq('id', accountId)
-    .select()
-    .single();
-
-  if (error) throw error;
-  return data as Account;
-}
-
-/**
  * Hard delete an account (use with caution)
  */
 export async function deleteAccount(accountId: string) {

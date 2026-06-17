@@ -3,46 +3,35 @@
 import {
   useState, useCallback, ReactNode,
   cloneElement, isValidElement, Children,
-  createContext, useContext,
 } from "react";
 import { Icon } from "@/components/ui";
 import { cn } from "@/lib/utils";
-
-interface SidebarContextType {
-  isOpen: boolean;
-  setIsOpen?: (value: boolean) => void;
-}
-
-const SidebarContext = createContext<SidebarContextType>({ isOpen: true });
-export const useSidebar = () => useContext(SidebarContext);
-export const SidebarProvider = SidebarContext.Provider;
 
 interface FinanzasSidebarProps {
   title: string;
   children: ReactNode;
   footer?: ReactNode;
-  defaultOpen?: boolean;
+  isOpen: boolean;
+  onToggle: () => void;
   chevronLeftIcon: string;
   chevronRightIcon: string;
 }
 
 export function FinanzasSidebar({
-  title, children, footer, defaultOpen = true,
-  chevronLeftIcon, chevronRightIcon,
+  title, children, footer, isOpen,
+  onToggle, chevronLeftIcon, chevronRightIcon,
 }: FinanzasSidebarProps) {
-  const { isOpen: contextOpen, setIsOpen } = useSidebar();
-  const open = contextOpen ?? defaultOpen;
-  const [fullyOpen, setFullyOpen] = useState(open);
+  const [fullyOpen, setFullyOpen] = useState(isOpen);
 
   const toggleSidebar = useCallback(() => {
-    if (open) {
+    if (isOpen) {
       setFullyOpen(false);
-      setTimeout(() => { if (setIsOpen) setIsOpen(false); }, 150);
+      setTimeout(() => onToggle(), 150);
     } else {
-      if (setIsOpen) setIsOpen(true);
+      onToggle();
       setTimeout(() => setFullyOpen(true), 150);
     }
-  }, [open, setIsOpen]);
+  }, [isOpen, onToggle]);
 
   const renderChildren = () =>
     Children.map(children, (child) =>
@@ -52,7 +41,7 @@ export function FinanzasSidebar({
   return (
     <div className={cn(
       "bg-zinc-950 flex flex-col border-r border-zinc-800/60 fixed left-0 top-0 h-screen z-40 transition-all duration-300",
-      open ? "w-56" : "w-20"
+      isOpen ? "w-56" : "w-20"
     )}>
 
       {/* Header */}
@@ -69,7 +58,7 @@ export function FinanzasSidebar({
           className="p-1.5 rounded-lg hover:bg-zinc-800 transition-colors shrink-0"
         >
           <Icon
-            name={open ? chevronLeftIcon : chevronRightIcon}
+            name={isOpen ? chevronLeftIcon : chevronRightIcon}
             size={14}
             className="text-zinc-600 hover:text-zinc-300 transition-colors"
           />

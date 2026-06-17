@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { Icon, ConfirmDialog, AlertDialog } from "@/components/ui";
 import { iconsMap } from "@/lib";
-import { AccountsTable, AddAccountModal } from "@/features/finanzas";
+import { AccountsTable, AddAccountModal } from "@/features/finanzas/components";
 import { getAccounts, createAccount, updateAccount, deleteAccount } from "@/features/finanzas/api/accounts";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Account } from "@/features/finanzas/types";

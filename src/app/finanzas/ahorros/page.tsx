@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
-import { GoalCard, AssignFundsModal, AddGoalModal } from "@/features/finanzas";
+import { GoalCard, AssignFundsModal, AddGoalModal } from "@/features/finanzas/components";
 import {
   getSavingsGoals,
   addFundsToGoal,
@@ -27,6 +27,7 @@ export default function FinanzasAhorrosPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading,  setLoading]  = useState(true);
 
+  const [pinWarning,      setPinWarning]      = useState(false);
   const [goalModalOpen,   setGoalModalOpen]   = useState(false);
   const [editingGoal,     setEditingGoal]     = useState<SavingsGoal | undefined>(undefined);
   const [assignModalOpen, setAssignModalOpen] = useState(false);
@@ -85,7 +86,11 @@ export default function FinanzasAhorrosPage() {
     const goal = goals.find((g) => g.id === goalId);
     if (!goal) return;
     const pinnedCount = goals.filter((g) => g.pinned).length;
-    if (!goal.pinned && pinnedCount >= MAX_PINS) return; // cap reached
+    if (!goal.pinned && pinnedCount >= MAX_PINS) {
+      setPinWarning(true);
+      setTimeout(() => setPinWarning(false), 3500);
+      return;
+    }
     await updateSavingsGoal(goalId, { pinned: !goal.pinned });
     await loadData();
   };
@@ -225,6 +230,17 @@ export default function FinanzasAhorrosPage() {
         onSubmit={editingGoal ? handleEditGoal : handleCreateGoal}
         editingGoal={editingGoal}
       />
+
+      {/* Pin limit toast */}
+      {pinWarning && (
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 bg-zinc-800 border border-amber-400/30 rounded-xl px-4 py-3 shadow-2xl animate-in fade-in slide-in-from-bottom-2 duration-200">
+          <Icon name="lucide:pin" size={15} className="text-amber-400 shrink-0" />
+          <div>
+            <p className="text-xs font-semibold text-zinc-100">Límite alcanzado</p>
+            <p className="text-[10px] text-zinc-500 mt-0.5">Máximo {MAX_PINS} objetivos fijados en el dashboard</p>
+          </div>
+        </div>
+      )}
 
       <AssignFundsModal
         isOpen={assignModalOpen}

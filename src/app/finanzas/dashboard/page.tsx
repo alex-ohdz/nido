@@ -9,7 +9,7 @@ import {
   AccountsOverview,
   GoalsOverview,
   MonthTransactions,
-} from "@/features/finanzas";
+} from "@/features/finanzas/components";
 import { useAuth } from "@/contexts/AuthContext";
 import { getActiveAccounts, getTotalBalance } from "@/features/finanzas/api/accounts";
 import {
@@ -139,7 +139,8 @@ export default function FinanzasDashboardPage() {
             icon:        g.icon ?? "mdi:piggy-bank",
           }))
       );
-    } catch {
+    } catch (err) {
+      console.error('[dashboard] loadDashboard failed:', err);
       setStats(defaultStats);
     } finally {
       setLoading(false);

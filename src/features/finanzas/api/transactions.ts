@@ -179,8 +179,10 @@ export async function deleteTransaction(transactionId: string) {
  * Get income/expense summary for current month
  */
 export async function getMonthSummary(userId: string, month: string) {
+  const [y, m] = month.split('-').map(Number);
   const startDate = `${month}-01`;
-  const endDate = `${month}-31`;
+  const lastDay = new Date(y, m, 0).getDate();
+  const endDate = `${month}-${String(lastDay).padStart(2, '0')}`;
 
   const { data, error } = await supabase
     .from('transactions')

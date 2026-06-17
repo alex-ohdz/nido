@@ -51,7 +51,7 @@ export function GoalsOverview({ goals }: GoalsOverviewProps) {
                   </div>
                   <div className="flex justify-between mt-1">
                     <p className="text-[10px] text-zinc-600 font-mono">{fmt(goal.accumulated)}</p>
-                    <p className="text-[10px] text-zinc-600 font-mono">{fmt(goal.target)}</p>
+                    {goal.target != null && <p className="text-[10px] text-zinc-600 font-mono">{fmt(goal.target)}</p>}
                   </div>
                 </div>
               );

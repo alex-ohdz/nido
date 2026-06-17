@@ -87,16 +87,17 @@ export function GoalCard({
             {onTogglePin && (
               <button
                 onClick={() => onTogglePin(goal.id)}
-                disabled={!isPinned && !canPin}
                 title={isPinned ? "Quitar del dashboard" : canPin ? "Fijar en dashboard" : "Máximo 5 fijados"}
                 className={cn(
                   "p-1.5 rounded-lg transition-colors",
                   isPinned
                     ? "text-lime-400 hover:bg-lime-400/10"
-                    : "text-zinc-500 hover:bg-zinc-700/60 disabled:opacity-30 disabled:cursor-not-allowed"
+                    : canPin
+                      ? "text-zinc-500 hover:bg-zinc-700/60"
+                      : "text-zinc-700 cursor-pointer hover:bg-zinc-700/30"
                 )}
               >
-                <Icon name="lucide:pin" size={15} className={isPinned ? "text-lime-400" : "text-zinc-500"} />
+                <Icon name="lucide:pin" size={15} />
               </button>
             )}
 
