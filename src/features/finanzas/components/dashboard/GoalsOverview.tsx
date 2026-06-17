@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import type { GoalSummary } from "../types";
+import type { GoalSummary } from "../../types";
 
 interface GoalsOverviewProps {
   goals: GoalSummary[];

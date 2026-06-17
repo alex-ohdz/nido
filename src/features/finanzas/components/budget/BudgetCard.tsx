@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
 import { cn } from "@/lib/utils";
-import type { Budget, Category } from "../types";
+import type { Budget, Category } from "../../types";
 
 interface BudgetCardProps {
   budget: Budget;

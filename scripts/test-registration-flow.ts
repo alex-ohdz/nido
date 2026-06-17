@@ -5,7 +5,7 @@
 
 import { config } from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
-import type { Database } from './src/types/database';
+import type { Database } from '../src/types/database';
 
 // Load environment variables
 config();

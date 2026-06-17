@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
-import type { Account } from "../types";
+import type { Account } from "../../types";
 
 interface AddAccountModalProps {
   isOpen: boolean;

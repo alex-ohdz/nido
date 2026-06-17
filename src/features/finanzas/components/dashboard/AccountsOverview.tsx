@@ -1,6 +1,6 @@
 "use client";
 
-import type { Account } from "../types";
+import type { Account } from "../../types";
 
 interface AccountsOverviewProps {
   accounts: Account[];

@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import type { BudgetCategory } from "../types";
+import type { BudgetCategory } from "../../types";
 
 interface BudgetProgressListProps {
   budgets: BudgetCategory[];

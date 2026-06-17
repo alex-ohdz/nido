@@ -3,8 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
-import { BudgetCard } from "@/features/finanzas/components";
-import { AddBudgetModal } from "@/features/finanzas/components/AddBudgetModal";
+import { BudgetCard, AddBudgetModal } from "@/features/finanzas/components";
 import {
   getBudgetsByMonth,
   createBudget,

@@ -3,7 +3,7 @@
 import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
 import { cn } from "@/lib/utils";
-import type { Transaction, Category, Account, Person } from "../types";
+import type { Transaction, Category, Account, Person } from "../../types";
 
 interface TransactionsTableProps {
   transactions: Transaction[];

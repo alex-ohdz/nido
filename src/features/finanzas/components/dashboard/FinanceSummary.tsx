@@ -3,7 +3,7 @@
 import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
 import { cn } from "@/lib/utils";
-import type { FinanceStat } from "../types";
+import type { FinanceStat } from "../../types";
 
 interface FinanceSummaryProps {
   stats: FinanceStat[];
