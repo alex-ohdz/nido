@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { metadata as siteMetadata } from "@/config";
 import { AuthProvider } from "@/contexts";
-import { AuthGuard } from "@/components/AuthGuard";
+import { AuthGuard } from "@/features/auth/components/AuthGuard";
 import "./globals.css";
 
 const geist = Geist({

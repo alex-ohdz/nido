@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
-import type { SavingsGoal, Account } from "../types";
+import type { SavingsGoal, Account } from "../../types";
 
 interface AssignFundsModalProps {
   isOpen: boolean;

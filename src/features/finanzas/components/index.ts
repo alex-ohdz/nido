@@ -1,22 +1,27 @@
-export { FinanzasSidebar } from './FinanzasSidebar';
-export { FinanzasSidebarItem } from './FinanzasSidebarItem';
-export { FinanzasSidebarFooter } from './FinanzasSidebarFooter';
-export { FinanzasLayout } from './FinanzasLayout';
-export { Topbar } from './Topbar';
-export { FinanceSummary } from './FinanceSummary';
-export { AccountsOverview } from './AccountsOverview';
-export { BudgetProgressList } from './BudgetProgressList';
-export { GoalsOverview } from './GoalsOverview';
-export { RecentTransactions } from './RecentTransactions';
-export { AccountsTable } from './AccountsTable';
-export { AddAccountModal } from './AddAccountModal';
-export { TransactionsTable } from './TransactionsTable';
-export { FiltersBar } from './FiltersBar';
-export { AddTransactionModal } from './AddTransactionModal';
-export { BudgetCard } from './BudgetCard';
-export { GoalCard } from './GoalCard';
-export { AssignFundsModal } from './AssignFundsModal';
-export { MonthlyChartCard } from './MonthlyChartCard';
-export { MonthTransactions } from './MonthTransactions';
-export { AddBudgetModal } from './AddBudgetModal';
-export { AddGoalModal } from './AddGoalModal';
+export { FinanzasLayout } from './layout/FinanzasLayout';
+export { FinanzasSidebar } from './layout/FinanzasSidebar';
+export { FinanzasSidebarItem } from './layout/FinanzasSidebarItem';
+export { FinanzasSidebarFooter } from './layout/FinanzasSidebarFooter';
+export { Topbar } from './layout/Topbar';
+
+export { AccountsOverview } from './dashboard/AccountsOverview';
+export { FinanceSummary } from './dashboard/FinanceSummary';
+export { GoalsOverview } from './dashboard/GoalsOverview';
+export { MonthlyChartCard } from './dashboard/MonthlyChartCard';
+export { MonthTransactions } from './dashboard/MonthTransactions';
+export { RecentTransactions } from './dashboard/RecentTransactions';
+
+export { AccountsTable } from './accounts/AccountsTable';
+export { AddAccountModal } from './accounts/AddAccountModal';
+
+export { AddTransactionModal } from './transactions/AddTransactionModal';
+export { FiltersBar } from './transactions/FiltersBar';
+export { TransactionsTable } from './transactions/TransactionsTable';
+
+export { AddBudgetModal } from './budget/AddBudgetModal';
+export { BudgetCard } from './budget/BudgetCard';
+export { BudgetProgressList } from './budget/BudgetProgressList';
+
+export { AddGoalModal } from './savings/AddGoalModal';
+export { AssignFundsModal } from './savings/AssignFundsModal';
+export { GoalCard } from './savings/GoalCard';

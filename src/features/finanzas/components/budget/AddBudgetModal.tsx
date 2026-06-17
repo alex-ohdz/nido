@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
-import type { Category } from "../types";
+import type { Category } from "../../types";
 
 interface AddBudgetModalProps {
   isOpen: boolean;

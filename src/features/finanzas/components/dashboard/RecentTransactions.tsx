@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import type { TransactionWithDetails } from "../types";
+import type { TransactionWithDetails } from "../../types";
 
 interface RecentTransactionsProps {
   transactions: TransactionWithDetails[];

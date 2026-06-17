@@ -2,7 +2,7 @@
 
 import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
-import type { Category, Person } from "../types";
+import type { Category, Person } from "../../types";
 
 interface FiltersBarProps {
   filters: { month: string; category: string; person: string; searchText: string };

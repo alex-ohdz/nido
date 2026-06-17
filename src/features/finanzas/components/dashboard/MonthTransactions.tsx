@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import type { TransactionWithDetails } from "../types";
+import type { TransactionWithDetails } from "../../types";
 
 interface Props {
   transactions: TransactionWithDetails[];

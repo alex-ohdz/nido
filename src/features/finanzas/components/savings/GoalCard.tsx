@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
 import { cn } from "@/lib/utils";
-import type { SavingsGoal } from "../types";
+import type { SavingsGoal } from "../../types";
 
 interface GoalCardProps {
   goal: SavingsGoal;

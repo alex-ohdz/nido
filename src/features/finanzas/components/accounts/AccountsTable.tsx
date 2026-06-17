@@ -3,7 +3,7 @@
 import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
 import { cn } from "@/lib/utils";
-import type { Account } from "../types";
+import type { Account } from "../../types";
 
 interface AccountsTableProps {
   accounts: Account[];
