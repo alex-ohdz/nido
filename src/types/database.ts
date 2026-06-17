@@ -291,6 +291,44 @@ export type Database = {
           },
         ]
       }
+      trusted_devices: {
+        Row: {
+          id: string
+          user_id: string
+          device_token: string
+          device_name: string | null
+          last_used_at: string
+          expires_at: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          device_token: string
+          device_name?: string | null
+          last_used_at?: string
+          expires_at: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          device_token?: string
+          device_name?: string | null
+          last_used_at?: string
+          expires_at?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trusted_devices_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       settings: {
         Row: {
           auto_categorize: boolean | null

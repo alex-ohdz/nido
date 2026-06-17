@@ -5,7 +5,26 @@ import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
 import { useAuth } from "@/contexts/AuthContext";
 import { getUserSettings, updateUserSettings } from "@/features/finanzas/api/settings";
+import {
+  enrollTotp, confirmEnrollment, unenrollTotp, listFactors,
+  type MfaFactor,
+} from "@/features/auth/api/mfa";
+import {
+  listTrustedDevices, revokeTrustedDevice, revokeAllTrustedDevices,
+} from "@/features/auth/api/trustedDevices";
 import type { Settings } from "@/features/finanzas/types";
+
+interface TrustedDevice {
+  id: string;
+  device_name: string | null;
+  last_used_at: string;
+  expires_at: string;
+  created_at: string;
+}
+
+function fmtDate(iso: string) {
+  return new Date(iso).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
+}
 
 const labelClass = "block text-[10px] font-semibold tracking-widest uppercase text-zinc-500 mb-1.5";
 const selectClass =
@@ -57,6 +76,27 @@ function SegmentedControl<T extends string>({
 export default function FinanzasConfiguracionPage() {
   const { user } = useAuth();
 
+  // ── Security state ────────────────────────────────────────────────────────
+  const [factors,       setFactors]       = useState<MfaFactor[]>([]);
+  const [devices,       setDevices]       = useState<TrustedDevice[]>([]);
+  const [enrollData,    setEnrollData]    = useState<{ factorId: string; qrCode: string; secret: string } | null>(null);
+  const [mfaCode,       setMfaCode]       = useState("");
+  const [secAction,     setSecAction]     = useState<string | null>(null);
+  const [secMsg,        setSecMsg]        = useState<{ ok: boolean; text: string } | null>(null);
+
+  const flashSec = (ok: boolean, text: string) => {
+    setSecMsg({ ok, text });
+    setTimeout(() => setSecMsg(null), 4000);
+  };
+
+  const loadSecurity = useCallback(async () => {
+    if (!user) return;
+    const [f, d] = await Promise.all([listFactors(), listTrustedDevices(user.id)]);
+    setFactors(f);
+    setDevices(d as TrustedDevice[]);
+  }, [user]);
+
+  // ── Settings state ────────────────────────────────────────────────────────
   const [settings, setSettings] = useState<Settings>({
     id: "", user_id: "", currency: "EUR", budget_cycle: "monthly",
     language: "es", theme: "auto", auto_categorize: false,
@@ -74,10 +114,55 @@ export default function FinanzasConfiguracionPage() {
     setFetching(false);
   }, [user]);
 
-  useEffect(() => { loadSettings(); }, [loadSettings]);
+  useEffect(() => { loadSettings(); loadSecurity(); }, [loadSettings, loadSecurity]);
 
   const set = <K extends keyof Settings>(key: K, val: Settings[K]) =>
     setSettings((s) => ({ ...s, [key]: val }));
+
+  // ── Security handlers ─────────────────────────────────────────────────────
+  const handleEnroll = async () => {
+    setSecAction("enroll");
+    const d = await enrollTotp();
+    setSecAction(null);
+    if (!d) { flashSec(false, "No se pudo iniciar el registro de 2FA"); return; }
+    setEnrollData(d); setMfaCode("");
+  };
+
+  const handleConfirmEnroll = async () => {
+    if (!enrollData) return;
+    setSecAction("confirm");
+    const ok = await confirmEnrollment(enrollData.factorId, mfaCode);
+    setSecAction(null);
+    if (ok) { setEnrollData(null); flashSec(true, "2FA activado correctamente"); await loadSecurity(); }
+    else { flashSec(false, "Código incorrecto. Inténtalo de nuevo."); setMfaCode(""); }
+  };
+
+  const handleUnenroll = async (factorId: string) => {
+    setSecAction(`off-${factorId}`);
+    const ok = await unenrollTotp(factorId);
+    setSecAction(null);
+    if (ok) { flashSec(true, "2FA desactivado"); await loadSecurity(); }
+    else flashSec(false, "No se pudo desactivar el 2FA");
+  };
+
+  const handleRevokeDevice = async (id: string) => {
+    setSecAction(`dev-${id}`);
+    await revokeTrustedDevice(id);
+    setSecAction(null);
+    await loadSecurity();
+  };
+
+  const handleRevokeAll = async () => {
+    if (!user) return;
+    setSecAction("all");
+    await revokeAllTrustedDevices(user.id);
+    setSecAction(null);
+    await loadSecurity();
+    flashSec(true, "Todos los dispositivos revocados");
+  };
+
+  const verifiedFactor = factors.find(f => f.status === "verified");
+  const hasMfa = !!verifiedFactor;
 
   const handleSave = async () => {
     if (!user || saving) return;
@@ -195,6 +280,171 @@ export default function FinanzasConfiguracionPage() {
         ))}
       </div>
 
+      {/* ── Seguridad ──────────────────────────────────────────────────────── */}
+      {secMsg && (
+        <div className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-medium border ${
+          secMsg.ok
+            ? "bg-lime-400/10 border-lime-400/20 text-lime-400"
+            : "bg-red-400/10 border-red-400/20 text-red-400"
+        }`}>
+          <Icon name={secMsg.ok ? "lucide:check-circle" : "lucide:alert-circle"} size={13} />
+          {secMsg.text}
+        </div>
+      )}
+
+      {/* 2FA */}
+      <div className="bg-zinc-900 border border-zinc-800/60 rounded-xl overflow-hidden">
+        <div className="px-5 py-4 border-b border-zinc-800/60 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className={`p-2 rounded-lg ${hasMfa ? "bg-lime-400/10" : "bg-zinc-800"}`}>
+              <Icon name="lucide:shield" size={15} className={hasMfa ? "text-lime-400" : "text-zinc-500"} />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-zinc-100">Verificación en dos pasos</p>
+              <p className="text-[11px] text-zinc-500 mt-0.5">
+                {hasMfa ? "Activo — cuenta protegida con TOTP" : "Inactivo — recomendamos activarlo"}
+              </p>
+            </div>
+          </div>
+          <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+            hasMfa ? "text-lime-400 bg-lime-400/10 border-lime-400/20" : "text-zinc-500 bg-zinc-800 border-zinc-700"
+          }`}>
+            {hasMfa ? "Activo" : "Inactivo"}
+          </span>
+        </div>
+
+        <div className="px-5 py-4 space-y-4">
+          {!hasMfa && !enrollData && (
+            <div className="space-y-3">
+              <p className="text-xs text-zinc-400">
+                Necesitas una app como <span className="text-zinc-200">Google Authenticator</span>,{" "}
+                <span className="text-zinc-200">Authy</span> o <span className="text-zinc-200">1Password</span>.
+              </p>
+              <button
+                onClick={handleEnroll}
+                disabled={secAction === "enroll"}
+                className="flex items-center gap-2 px-4 py-2 bg-lime-400 hover:bg-lime-300 disabled:opacity-50 text-zinc-950 text-xs font-semibold rounded-lg transition-colors"
+              >
+                {secAction === "enroll" ? <MiniSpinner dark /> : <Icon name="lucide:shield-plus" size={13} />}
+                Activar 2FA
+              </button>
+            </div>
+          )}
+
+          {enrollData && (
+            <div className="space-y-4">
+              <div className="flex items-start gap-4">
+                <div className="bg-white p-2 rounded-lg shrink-0">
+                  <img src={enrollData.qrCode} alt="QR 2FA" className="w-28 h-28" />
+                </div>
+                <div className="space-y-1.5 min-w-0 text-xs text-zinc-400">
+                  <p><span className="text-zinc-200 font-medium">1.</span> Escanea el QR con tu app</p>
+                  <p><span className="text-zinc-200 font-medium">2.</span> O usa la clave manual:</p>
+                  <code className="block text-[10px] text-lime-400 bg-zinc-800 px-2.5 py-1.5 rounded-lg font-mono break-all">
+                    {enrollData.secret}
+                  </code>
+                  <p><span className="text-zinc-200 font-medium">3.</span> Introduce el código:</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text" inputMode="numeric" pattern="\d{6}" maxLength={6}
+                  value={mfaCode} onChange={e => setMfaCode(e.target.value.replace(/\D/g, ""))}
+                  placeholder="000000" autoFocus
+                  className="w-32 px-3 py-2 bg-zinc-800 border border-zinc-700/60 rounded-lg text-base font-mono text-center tracking-widest text-zinc-100 placeholder:text-zinc-700 focus:outline-none focus:ring-1 focus:ring-lime-400/60 transition-all"
+                />
+                <button
+                  onClick={handleConfirmEnroll}
+                  disabled={mfaCode.length !== 6 || secAction === "confirm"}
+                  className="flex items-center gap-1.5 px-3 py-2 bg-lime-400 hover:bg-lime-300 disabled:opacity-40 text-zinc-950 text-xs font-semibold rounded-lg transition-colors"
+                >
+                  {secAction === "confirm" ? <MiniSpinner dark /> : <Icon name="lucide:check" size={13} />}
+                  Confirmar
+                </button>
+                <button onClick={() => setEnrollData(null)} className="text-xs text-zinc-600 hover:text-zinc-400 px-2 py-2">
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
+
+          {hasMfa && verifiedFactor && (
+            <div className="flex items-center justify-between p-3 bg-zinc-800/60 rounded-lg">
+              <div className="flex items-center gap-2.5">
+                <Icon name="lucide:smartphone" size={15} className="text-lime-400" />
+                <div>
+                  <p className="text-xs font-medium text-zinc-200">App de autenticación TOTP</p>
+                  <p className="text-[10px] text-zinc-600">Activo desde {fmtDate(verifiedFactor.created_at)}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => handleUnenroll(verifiedFactor.id)}
+                disabled={!!secAction}
+                className="flex items-center gap-1 px-2.5 py-1.5 text-[11px] text-red-400 hover:bg-red-400/10 border border-red-400/20 rounded-lg transition-colors"
+              >
+                {secAction === `off-${verifiedFactor.id}` ? <MiniSpinner /> : <Icon name="lucide:trash-2" size={12} />}
+                Desactivar
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Trusted Devices */}
+      <div className="bg-zinc-900 border border-zinc-800/60 rounded-xl overflow-hidden">
+        <div className="px-5 py-4 border-b border-zinc-800/60 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-zinc-800">
+              <Icon name="lucide:monitor-smartphone" size={15} className="text-zinc-500" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-zinc-100">Dispositivos de confianza</p>
+              <p className="text-[11px] text-zinc-500 mt-0.5">Omiten el 2FA durante 30 días</p>
+            </div>
+          </div>
+          {devices.length > 1 && (
+            <button
+              onClick={handleRevokeAll}
+              disabled={secAction === "all"}
+              className="text-[11px] text-red-400 hover:text-red-300 transition-colors"
+            >
+              {secAction === "all" ? "Revocando…" : "Revocar todos"}
+            </button>
+          )}
+        </div>
+        <div className="px-5 py-3">
+          {devices.length === 0 ? (
+            <p className="text-xs text-zinc-600 py-2">
+              Ninguno todavía. Marca "Confiar en este dispositivo" al iniciar sesión con 2FA.
+            </p>
+          ) : (
+            <ul className="divide-y divide-zinc-800/40">
+              {devices.map(dev => (
+                <li key={dev.id} className="flex items-center justify-between py-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <Icon name="lucide:laptop" size={14} className="text-zinc-500 shrink-0" />
+                    <div>
+                      <p className="text-xs font-medium text-zinc-300">{dev.device_name ?? "Dispositivo desconocido"}</p>
+                      <p className="text-[10px] text-zinc-600">
+                        Último uso {fmtDate(dev.last_used_at)} · Expira {fmtDate(dev.expires_at)}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => handleRevokeDevice(dev.id)}
+                    disabled={secAction === `dev-${dev.id}`}
+                    className="p-1.5 text-zinc-600 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
+                    title="Revocar"
+                  >
+                    {secAction === `dev-${dev.id}` ? <MiniSpinner /> : <Icon name="lucide:x" size={12} />}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
       {/* Datos */}
       <div className="bg-zinc-900 border border-zinc-800/60 rounded-xl px-5 py-4 space-y-3">
         <p className="text-[10px] font-semibold tracking-widest uppercase text-zinc-500">Datos</p>
@@ -216,5 +466,13 @@ export default function FinanzasConfiguracionPage() {
       </p>
 
     </div>
+  );
+}
+
+function MiniSpinner({ dark }: { dark?: boolean }) {
+  return (
+    <div className={`w-3 h-3 border-2 rounded-full animate-spin shrink-0 ${
+      dark ? "border-zinc-950/30 border-t-zinc-950" : "border-zinc-700 border-t-zinc-400"
+    }`} />
   );
 }
