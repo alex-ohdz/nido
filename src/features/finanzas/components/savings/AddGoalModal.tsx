@@ -78,7 +78,12 @@ const ICON_GROUPS = [
   },
 ];
 
-const ALL_ICONS = ICON_GROUPS.flatMap((g) => g.icons);
+const priorityLabel: Record<"high" | "medium" | "low", string> = { high: "Alta", medium: "Media", low: "Baja" };
+const priorityActive: Record<"high" | "medium" | "low", string> = {
+  high:   "bg-red-400/10 text-red-400",
+  medium: "bg-amber-400/10 text-amber-400",
+  low:    "bg-zinc-700 text-zinc-300",
+};
 
 export function AddGoalModal({ isOpen, onClose, onSubmit, editingGoal }: AddGoalModalProps) {
   const [name, setName]               = useState("");
@@ -179,13 +184,9 @@ export function AddGoalModal({ isOpen, onClose, onSubmit, editingGoal }: AddGoal
               {(["high", "medium", "low"] as const).map((p) => (
                 <button key={p} type="button" onClick={() => setPriority(p)}
                   className={`flex-1 py-2 text-xs font-semibold rounded-md transition-colors ${
-                    priority === p
-                      ? p === "high"   ? "bg-red-400/10 text-red-400"
-                        : p === "medium" ? "bg-amber-400/10 text-amber-400"
-                        : "bg-zinc-700 text-zinc-300"
-                      : "text-zinc-600 hover:text-zinc-400"
+                    priority === p ? priorityActive[p] : "text-zinc-600 hover:text-zinc-400"
                   }`}>
-                  {p === "high" ? "Alta" : p === "medium" ? "Media" : "Baja"}
+                  {priorityLabel[p]}
                 </button>
               ))}
             </div>

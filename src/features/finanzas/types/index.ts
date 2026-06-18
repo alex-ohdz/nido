@@ -192,3 +192,9 @@ export interface BudgetWithCategory extends Budget {
 export interface SavingsGoalWithTransactions extends SavingsGoal {
   transactions: SavingsTransaction[];
 }
+
+export interface MonthlyData {
+  month: string;
+  income: number;
+  expense: number;
+}

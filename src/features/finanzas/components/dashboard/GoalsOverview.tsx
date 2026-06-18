@@ -1,14 +1,11 @@
 "use client";
 
-import { cn } from "@/lib/utils";
+import { cn, fmtEUR } from "@/lib/utils";
 import type { GoalSummary } from "../../types";
 
 interface GoalsOverviewProps {
   goals: GoalSummary[];
 }
-
-const fmt = (v: number) =>
-  new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(v);
 
 const priorityDot: Record<GoalSummary["priority"], string> = {
   high:   "bg-red-400",
@@ -50,8 +47,8 @@ export function GoalsOverview({ goals }: GoalsOverviewProps) {
                     />
                   </div>
                   <div className="flex justify-between mt-1">
-                    <p className="text-[10px] text-zinc-600 font-mono">{fmt(goal.accumulated)}</p>
-                    {goal.target != null && <p className="text-[10px] text-zinc-600 font-mono">{fmt(goal.target)}</p>}
+                    <p className="text-[10px] text-zinc-600 font-mono">{fmtEUR(goal.accumulated)}</p>
+                    {goal.target != null && <p className="text-[10px] text-zinc-600 font-mono">{fmtEUR(goal.target)}</p>}
                   </div>
                 </div>
               );

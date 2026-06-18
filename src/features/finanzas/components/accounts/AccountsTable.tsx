@@ -2,7 +2,8 @@
 
 import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
-import { cn } from "@/lib/utils";
+import { cn, fmtEURFull } from "@/lib/utils";
+import { AccountTypeLabels } from "../../types";
 import type { Account } from "../../types";
 
 interface AccountsTableProps {
@@ -18,17 +19,6 @@ const typeIcon: Record<string, string> = {
   credit_card: iconsMap.creditCard,
   wallet:      iconsMap.other,
 };
-
-const typeLabel: Record<string, string> = {
-  bank:        "Bancaria",
-  cash:        "Efectivo",
-  savings:     "Ahorro",
-  credit_card: "Tarjeta",
-  wallet:      "Wallet",
-};
-
-const fmt = (v: number) =>
-  new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(v);
 
 export function AccountsTable({ accounts, onEdit, onDelete }: AccountsTableProps) {
   return (
@@ -68,7 +58,7 @@ export function AccountsTable({ accounts, onEdit, onDelete }: AccountsTableProps
                     className="text-zinc-500 shrink-0"
                   />
                   <span className="text-xs text-zinc-400">
-                    {typeLabel[account.type] ?? account.type}
+                    {AccountTypeLabels[account.type] ?? account.type}
                   </span>
                 </div>
               </td>
@@ -77,7 +67,7 @@ export function AccountsTable({ accounts, onEdit, onDelete }: AccountsTableProps
                   "text-sm font-bold font-mono tabular-nums",
                   account.current_balance >= 0 ? "text-zinc-100" : "text-red-400"
                 )}>
-                  {fmt(account.current_balance)}
+                  {fmtEURFull(account.current_balance)}
                 </span>
               </td>
               <td className="py-3.5 px-5 text-center">

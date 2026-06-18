@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { cn } from "@/lib/utils";
+import { cn, fmtEUR, fmtLocalDate } from "@/lib/utils";
 import type { TransactionWithDetails } from "../../types";
 
 interface Props {
@@ -9,28 +9,13 @@ interface Props {
   month: string; // "2026-06"
 }
 
-const fmt = (v: number) =>
-  new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(v);
-
-function fmtDay(dateStr: string) {
-  const [y, mo, d] = dateStr.split("-").map(Number);
-  return new Date(y, mo - 1, d).toLocaleDateString("es-ES", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  });
-}
-
 type Filter = "all" | "income" | "expense";
+const filterLabel: Record<Filter, string> = { all: "Todos", income: "Ingresos", expense: "Gastos" };
 
 export function MonthTransactions({ transactions, month }: Props) {
   const [filter, setFilter] = useState<Filter>("all");
 
-  const [y, mo] = month.split("-").map(Number);
-  const monthName = new Date(y, mo - 1, 1).toLocaleDateString("es-ES", {
-    month: "long",
-    year: "numeric",
-  });
+  const monthName = fmtLocalDate(month + "-01", { month: "long", year: "numeric" });
 
   const filtered =
     filter === "all" ? transactions : transactions.filter((t) => t.type === filter);
@@ -59,17 +44,17 @@ export function MonthTransactions({ transactions, month }: Props) {
     <div className="bg-zinc-900 border border-zinc-800/60 rounded-xl flex flex-col h-full">
       {/* Header */}
       <div className="p-4 border-b border-zinc-800/60 shrink-0">
-        <p className="text-[10px] font-semibold tracking-widest uppercase text-zinc-500 mb-3 capitalize">
+        <p className="text-[10px] font-semibold tracking-widest text-zinc-500 mb-3 capitalize">
           {monthName}
         </p>
         <div className="grid grid-cols-2 gap-3 mb-3">
           <div>
             <p className="text-[9px] uppercase tracking-widest text-zinc-600 mb-0.5">Ingresos</p>
-            <p className="text-sm font-bold font-mono text-lime-400">+{fmt(totalIncome)}</p>
+            <p className="text-sm font-bold font-mono text-lime-400">+{fmtEUR(totalIncome)}</p>
           </div>
           <div>
             <p className="text-[9px] uppercase tracking-widest text-zinc-600 mb-0.5">Gastos</p>
-            <p className="text-sm font-bold font-mono text-red-400">-{fmt(totalExpense)}</p>
+            <p className="text-sm font-bold font-mono text-red-400">-{fmtEUR(totalExpense)}</p>
           </div>
         </div>
         <div className="flex gap-0.5 bg-zinc-800/50 rounded-lg p-0.5">
@@ -84,7 +69,7 @@ export function MonthTransactions({ transactions, month }: Props) {
                   : "text-zinc-600 hover:text-zinc-400"
               )}
             >
-              {f === "all" ? "Todos" : f === "income" ? "Ingresos" : "Gastos"}
+              {filterLabel[f]}
             </button>
           ))}
         </div>
@@ -100,8 +85,8 @@ export function MonthTransactions({ transactions, month }: Props) {
           groups.map(({ date, items }) => (
             <div key={date}>
               <div className="px-4 py-1.5 bg-zinc-800/40 sticky top-0 z-10">
-                <p className="text-[9px] font-semibold uppercase tracking-widest text-zinc-500 capitalize">
-                  {fmtDay(date)}
+                <p className="text-[9px] font-semibold tracking-widest text-zinc-500 capitalize">
+                  {fmtLocalDate(date, { weekday: "short", day: "numeric", month: "short" })}
                 </p>
               </div>
               {items.map((tx) => (
@@ -130,7 +115,7 @@ export function MonthTransactions({ transactions, month }: Props) {
                     )}
                   >
                     {tx.type === "income" ? "+" : "-"}
-                    {fmt(Math.abs(tx.amount))}
+                    {fmtEUR(Math.abs(tx.amount))}
                   </p>
                 </div>
               ))}

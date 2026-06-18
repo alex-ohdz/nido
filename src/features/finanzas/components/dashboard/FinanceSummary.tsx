@@ -1,7 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/ui";
-import { iconsMap } from "@/lib";
+import { iconsMap, fmtEUR } from "@/lib";
 import { cn } from "@/lib/utils";
 import type { FinanceStat } from "../../types";
 
@@ -9,12 +9,9 @@ interface FinanceSummaryProps {
   stats: FinanceStat[];
 }
 
-const formatCurrency = (amount: number) =>
-  new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(amount);
-
 export function FinanceSummary({ stats }: FinanceSummaryProps) {
   return (
-    <div className="grid grid-cols-3 gap-px bg-zinc-800/40 rounded-xl overflow-hidden" style={{ width: "fit-content" }}>
+    <div className="grid grid-cols-3 gap-px bg-zinc-800/40 rounded-xl overflow-hidden w-fit">
       {stats.map((stat, index) => (
         <div
           key={index}
@@ -29,7 +26,7 @@ export function FinanceSummary({ stats }: FinanceSummaryProps) {
             </p>
             <div className="flex items-baseline gap-2">
               <p className="text-base font-bold font-mono text-zinc-100 tabular-nums leading-none">
-                {formatCurrency(stat.value)}
+                {fmtEUR(stat.value)}
               </p>
               {(stat.percentage ?? 0) > 0 && (
                 <span className={cn(

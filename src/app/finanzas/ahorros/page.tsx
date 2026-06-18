@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { Icon } from "@/components/ui";
-import { iconsMap } from "@/lib";
+import { iconsMap, fmtEUR } from "@/lib";
 import { GoalCard, AssignFundsModal, AddGoalModal } from "@/features/finanzas/components";
 import {
   getSavingsGoals,
@@ -16,9 +16,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import type { SavingsGoal, Account } from "@/features/finanzas/types";
 
 const MAX_PINS = 5;
-
-const fmt = (v: number) =>
-  new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(v);
 
 export default function FinanzasAhorrosPage() {
   const { user } = useAuth();
@@ -36,13 +33,18 @@ export default function FinanzasAhorrosPage() {
   const loadData = useCallback(async () => {
     if (!user) return;
     setLoading(true);
-    const [goalsData, accountsData] = await Promise.all([
-      getSavingsGoals(user.id),
-      getAccounts(user.id),
-    ]);
-    if (goalsData)    setGoals(goalsData);
-    if (accountsData) setAccounts(accountsData);
-    setLoading(false);
+    try {
+      const [goalsData, accountsData] = await Promise.all([
+        getSavingsGoals(user.id),
+        getAccounts(user.id),
+      ]);
+      setGoals(goalsData ?? []);
+      setAccounts(accountsData ?? []);
+    } catch (err) {
+      console.error("[ahorros] loadData failed:", err);
+    } finally {
+      setLoading(false);
+    }
   }, [user]);
 
   useEffect(() => { loadData(); }, [loadData]);
@@ -100,19 +102,36 @@ export default function FinanzasAhorrosPage() {
     await loadData();
   };
 
-  const openCreate = () => { setEditingGoal(undefined); setGoalModalOpen(true); };
-  const openEdit   = (goal: SavingsGoal) => { setEditingGoal(goal); setGoalModalOpen(true); };
+  const openGoalModal = (goal?: SavingsGoal) => {
+    setEditingGoal(goal);
+    setGoalModalOpen(true);
+  };
 
-  const totalTarget      = goals.reduce((s, g) => s + (g.target ?? 0), 0);
-  const totalAccumulated = goals.reduce((s, g) => s + g.accumulated, 0);
-  const totalRemaining   = totalTarget - totalAccumulated;
-  const completedCount   = goals.filter((g) => g.completed).length;
-  const overallPct       = totalTarget > 0 ? Math.round((totalAccumulated / totalTarget) * 100) : 0;
-  const pinnedCount      = goals.filter((g) => g.pinned).length;
-  const canPin           = pinnedCount < MAX_PINS;
-
-  const activeGoals    = goals.filter((g) => !g.completed);
-  const completedGoals = goals.filter((g) => g.completed);
+  const {
+    totalTarget, totalAccumulated, totalRemaining,
+    completedCount, overallPct, canPin,
+    activeGoals, completedGoals,
+  } = useMemo(() => {
+    let totalTarget = 0, totalAccumulated = 0, completedCount = 0, pinnedCount = 0;
+    const activeGoals: SavingsGoal[] = [], completedGoals: SavingsGoal[] = [];
+    for (const g of goals) {
+      totalTarget      += g.target ?? 0;
+      totalAccumulated += g.accumulated;
+      if (g.completed) { completedCount++; completedGoals.push(g); }
+      else activeGoals.push(g);
+      if (g.pinned) pinnedCount++;
+    }
+    return {
+      totalTarget,
+      totalAccumulated,
+      totalRemaining: totalTarget - totalAccumulated,
+      completedCount,
+      overallPct: totalTarget > 0 ? Math.round((totalAccumulated / totalTarget) * 100) : 0,
+      canPin:     pinnedCount < MAX_PINS,
+      activeGoals,
+      completedGoals,
+    };
+  }, [goals]);
 
   return (
     <div className="space-y-5">
@@ -124,7 +143,7 @@ export default function FinanzasAhorrosPage() {
           <p className="text-xs text-zinc-500 mt-0.5">Objetivos de ahorro compartidos</p>
         </div>
         <button
-          onClick={openCreate}
+          onClick={() => openGoalModal()}
           className="flex items-center gap-2 px-4 py-2 bg-lime-400 hover:bg-lime-300 text-zinc-950 text-xs font-semibold rounded-lg transition-colors"
         >
           <Icon name={iconsMap.add} size={13} />
@@ -137,16 +156,16 @@ export default function FinanzasAhorrosPage() {
         <div className="grid grid-cols-4 gap-px bg-zinc-800/40 rounded-xl overflow-hidden max-w-3xl">
           <div className="bg-zinc-900 px-5 py-4">
             <p className="text-[10px] font-medium tracking-widest uppercase text-zinc-600 mb-1">Meta total</p>
-            <p className="text-2xl font-bold font-mono text-zinc-100 tabular-nums">{fmt(totalTarget)}</p>
+            <p className="text-2xl font-bold font-mono text-zinc-100 tabular-nums">{fmtEUR(totalTarget)}</p>
           </div>
           <div className="bg-zinc-900 px-5 py-4">
             <p className="text-[10px] font-medium tracking-widest uppercase text-zinc-600 mb-1">Acumulado</p>
-            <p className="text-2xl font-bold font-mono text-lime-400 tabular-nums">{fmt(totalAccumulated)}</p>
+            <p className="text-2xl font-bold font-mono text-lime-400 tabular-nums">{fmtEUR(totalAccumulated)}</p>
             <p className="text-[10px] text-zinc-600 mt-1">{overallPct}%</p>
           </div>
           <div className="bg-zinc-900 px-5 py-4">
             <p className="text-[10px] font-medium tracking-widest uppercase text-zinc-600 mb-1">Falta</p>
-            <p className="text-2xl font-bold font-mono text-zinc-300 tabular-nums">{fmt(totalRemaining)}</p>
+            <p className="text-2xl font-bold font-mono text-zinc-300 tabular-nums">{fmtEUR(totalRemaining)}</p>
           </div>
           <div className="bg-zinc-900 px-5 py-4">
             <p className="text-[10px] font-medium tracking-widest uppercase text-zinc-600 mb-1">Completados</p>
@@ -174,7 +193,7 @@ export default function FinanzasAhorrosPage() {
             <p className="text-sm font-medium text-zinc-400">Sin objetivos de ahorro</p>
             <p className="text-xs text-zinc-600 mt-0.5">Crea tu primera meta para empezar</p>
           </div>
-          <button onClick={openCreate} className="text-xs text-lime-400 hover:text-lime-300 transition-colors mt-1">
+          <button onClick={() => openGoalModal()} className="text-xs text-lime-400 hover:text-lime-300 transition-colors mt-1">
             Crear primer objetivo →
           </button>
         </div>
@@ -192,7 +211,7 @@ export default function FinanzasAhorrosPage() {
                     goal={goal}
                     onAssignFunds={handleAssignFunds}
                     onToggleComplete={handleToggleComplete}
-                    onEdit={openEdit}
+                    onEdit={openGoalModal}
                     onDelete={handleDelete}
                     onTogglePin={handleTogglePin}
                     canPin={canPin || goal.pinned}
@@ -212,7 +231,7 @@ export default function FinanzasAhorrosPage() {
                     goal={goal}
                     onAssignFunds={handleAssignFunds}
                     onToggleComplete={handleToggleComplete}
-                    onEdit={openEdit}
+                    onEdit={openGoalModal}
                     onDelete={handleDelete}
                     onTogglePin={handleTogglePin}
                     canPin={canPin || goal.pinned}

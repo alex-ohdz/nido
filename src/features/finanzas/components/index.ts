@@ -5,6 +5,8 @@ export { FinanzasSidebarFooter } from './layout/FinanzasSidebarFooter';
 export { Topbar } from './layout/Topbar';
 
 export { AccountsOverview } from './dashboard/AccountsOverview';
+export { DashboardSkeleton } from './dashboard/DashboardSkeleton';
+export { PinnedGoalCard } from './dashboard/PinnedGoalCard';
 export { FinanceSummary } from './dashboard/FinanceSummary';
 export { GoalsOverview } from './dashboard/GoalsOverview';
 export { MonthlyChartCard } from './dashboard/MonthlyChartCard';

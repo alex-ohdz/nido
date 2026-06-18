@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
-import { cn } from "@/lib/utils";
+import { cn, fmtEUR, fmtLocalDate } from "@/lib/utils";
 import type { SavingsGoal } from "../../types";
 
 interface GoalCardProps {
@@ -16,14 +16,6 @@ interface GoalCardProps {
   canPin?: boolean;
 }
 
-const fmt = (v: number) =>
-  new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(v);
-
-function fmtDate(d: string) {
-  const [y, mo, day] = d.split("-").map(Number);
-  return new Date(y, mo - 1, day).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
-}
-
 const priorityDot: Record<SavingsGoal["priority"], string> = {
   high: "bg-red-400", medium: "bg-amber-400", low: "bg-zinc-500",
 };
@@ -32,7 +24,6 @@ export function GoalCard({
   goal, onAssignFunds, onToggleComplete, onEdit, onDelete,
   onTogglePin, canPin = true,
 }: GoalCardProps) {
-  const isPinned  = goal.pinned;
   const hasTarget = goal.target != null && goal.target > 0;
   const pct       = hasTarget ? Math.min((goal.accumulated / goal.target!) * 100, 100) : 0;
   const remaining = hasTarget ? goal.target! - goal.accumulated : null;
@@ -87,10 +78,10 @@ export function GoalCard({
             {onTogglePin && (
               <button
                 onClick={() => onTogglePin(goal.id)}
-                title={isPinned ? "Quitar del dashboard" : canPin ? "Fijar en dashboard" : "Máximo 5 fijados"}
+                title={goal.pinned ? "Quitar del dashboard" : canPin ? "Fijar en dashboard" : "Máximo 5 fijados"}
                 className={cn(
                   "p-1.5 rounded-lg transition-colors",
-                  isPinned
+                  goal.pinned
                     ? "text-lime-400 hover:bg-lime-400/10"
                     : canPin
                       ? "text-zinc-500 hover:bg-zinc-700/60"
@@ -167,12 +158,12 @@ export function GoalCard({
         <div className="flex items-end justify-between">
           <div>
             <p className="text-[10px] font-medium tracking-widest uppercase text-zinc-600 mb-0.5">Acumulado</p>
-            <p className="text-xl font-bold font-mono tabular-nums text-zinc-100">{fmt(goal.accumulated)}</p>
+            <p className="text-xl font-bold font-mono tabular-nums text-zinc-100">{fmtEUR(goal.accumulated)}</p>
           </div>
           {hasTarget && (
             <div className="text-right">
               <p className="text-[10px] font-medium tracking-widest uppercase text-zinc-600 mb-0.5">Meta</p>
-              <p className="text-base font-semibold font-mono tabular-nums text-zinc-400">{fmt(goal.target!)}</p>
+              <p className="text-base font-semibold font-mono tabular-nums text-zinc-400">{fmtEUR(goal.target!)}</p>
             </div>
           )}
         </div>
@@ -181,7 +172,7 @@ export function GoalCard({
         <div className="flex items-center justify-between pt-3 border-t border-zinc-800/60">
           <div className="flex items-center gap-1.5 text-[10px] text-zinc-600">
             <Icon name={iconsMap.calendar} size={13} />
-            <span>{goal.due_date ? fmtDate(goal.due_date) : "Sin fecha límite"}</span>
+            <span>{goal.due_date ? fmtLocalDate(goal.due_date, { day: "numeric", month: "short", year: "numeric" }) : "Sin fecha límite"}</span>
           </div>
           <button
             onClick={() => onAssignFunds(goal.id)}
@@ -189,7 +180,7 @@ export function GoalCard({
             className="flex items-center gap-1.5 px-3 py-1.5 bg-lime-400/10 hover:bg-lime-400/20 text-lime-400 text-xs font-semibold rounded-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
           >
             <Icon name={iconsMap.add} size={13} />
-            {remaining != null && remaining > 0 ? `Faltan ${fmt(remaining)}` : "Asignar"}
+            {remaining != null && remaining > 0 ? `Faltan ${fmtEUR(remaining)}` : "Asignar"}
           </button>
         </div>
       </div>

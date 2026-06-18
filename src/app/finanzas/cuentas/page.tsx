@@ -1,15 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Icon, ConfirmDialog, AlertDialog } from "@/components/ui";
-import { iconsMap } from "@/lib";
+import { iconsMap, fmtEURFull } from "@/lib";
 import { AccountsTable, AddAccountModal } from "@/features/finanzas/components";
 import { getAccounts, createAccount, updateAccount, deleteAccount } from "@/features/finanzas/api/accounts";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Account } from "@/features/finanzas/types";
-
-const fmt = (v: number) =>
-  new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(v);
 
 export default function FinanzasCuentasPage() {
   const { user } = useAuth();
@@ -26,36 +23,41 @@ export default function FinanzasCuentasPage() {
     type: "error" as "success" | "error" | "warning" | "info",
   });
 
-  useEffect(() => { if (user) loadAccounts(); }, [user]);
-
-  const loadAccounts = async () => {
+  const loadAccounts = useCallback(async () => {
     if (!user) return;
     setLoading(true);
-    const data = await getAccounts(user.id);
-    if (data) setAccounts(data);
-    setLoading(false);
+    try {
+      const data = await getAccounts(user.id);
+      setAccounts(data ?? []);
+    } catch (err) {
+      console.error("[cuentas] loadAccounts failed:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => { if (user) loadAccounts(); }, [user, loadAccounts]);
+
+  const openModal = (account?: Account) => {
+    setEditingAccount(account);
+    setIsModalOpen(true);
   };
 
   const handleAddAccount = async (
     newAccount: Omit<Account, "id" | "created_at" | "updated_at" | "user_id">
   ) => {
     if (!user) return;
-    const account = await createAccount(user.id, {
-      name: newAccount.name, type: newAccount.type,
-      current_balance: newAccount.current_balance, status: newAccount.status,
-    });
-    if (account) await loadAccounts();
+    await createAccount(user.id, newAccount);
+    await loadAccounts();
   };
 
   const handleEditAccount = async (
     updated: Omit<Account, "id" | "created_at" | "updated_at" | "user_id">
   ) => {
     if (!editingAccount || !user) return;
-    const ok = await updateAccount(editingAccount.id, {
-      name: updated.name, type: updated.type,
-      current_balance: updated.current_balance, status: updated.status,
-    });
-    if (ok) { await loadAccounts(); setEditingAccount(undefined); }
+    await updateAccount(editingAccount.id, updated);
+    setEditingAccount(undefined);
+    await loadAccounts();
   };
 
   const handleDeleteAccount = (accountId: string) => {
@@ -97,7 +99,7 @@ export default function FinanzasCuentasPage() {
           <p className="text-xs text-zinc-500 mt-0.5">Gestión de cuentas y saldos</p>
         </div>
         <button
-          onClick={() => { setEditingAccount(undefined); setIsModalOpen(true); }}
+          onClick={() => openModal()}
           disabled={!user}
           className="flex items-center gap-2 px-4 py-2 bg-lime-400 hover:bg-lime-300 text-zinc-950 text-xs font-semibold rounded-lg transition-colors duration-150 disabled:opacity-40"
         >
@@ -110,7 +112,7 @@ export default function FinanzasCuentasPage() {
       <div className="grid grid-cols-2 gap-px bg-zinc-800/40 rounded-xl overflow-hidden max-w-lg">
         <div className="bg-zinc-900 px-5 py-4">
           <p className="text-[10px] font-medium tracking-widest uppercase text-zinc-600 mb-1">Saldo total</p>
-          <p className="text-2xl font-bold font-mono text-zinc-100 tabular-nums">{fmt(totalBalance)}</p>
+          <p className="text-2xl font-bold font-mono text-zinc-100 tabular-nums">{fmtEURFull(totalBalance)}</p>
           <p className="text-[10px] text-zinc-600 mt-1">Suma de todas las cuentas</p>
         </div>
         <div className="bg-zinc-900 px-5 py-4">
@@ -135,7 +137,7 @@ export default function FinanzasCuentasPage() {
           <div className="flex flex-col items-center justify-center py-16 gap-2">
             <p className="text-xs text-zinc-500">No tienes cuentas todavía.</p>
             <button
-              onClick={() => { setEditingAccount(undefined); setIsModalOpen(true); }}
+              onClick={() => openModal()}
               className="text-xs text-lime-400 hover:text-lime-300 transition-colors"
             >
               Crear primera cuenta →
@@ -144,7 +146,7 @@ export default function FinanzasCuentasPage() {
         ) : (
           <AccountsTable
             accounts={accounts}
-            onEdit={(account) => { setEditingAccount(account); setIsModalOpen(true); }}
+            onEdit={openModal}
             onDelete={handleDeleteAccount}
           />
         )}
@@ -164,7 +166,7 @@ export default function FinanzasCuentasPage() {
         onClose={() => setConfirmDialog({ ...confirmDialog, isOpen: false })}
         onConfirm={confirmDelete}
         title="Eliminar cuenta"
-        message={`Estás a punto de eliminar permanentemente:\n\nCuenta: ${confirmDialog.accountName}\nSaldo: ${fmt(confirmDialog.accountBalance)}\n\nADVERTENCIA: Se eliminará junto con todas sus transacciones asociadas. Esta acción es irreversible.`}
+        message={`Estás a punto de eliminar permanentemente:\n\nCuenta: ${confirmDialog.accountName}\nSaldo: ${fmtEURFull(confirmDialog.accountBalance)}\n\nADVERTENCIA: Se eliminará junto con todas sus transacciones asociadas. Esta acción es irreversible.`}
         confirmText="Sí, eliminar permanentemente"
         cancelText="No, mantener cuenta"
         type="danger"

@@ -1,21 +1,12 @@
 "use client";
 
+import { fmtEUR } from "@/lib/utils";
+import { AccountTypeLabels } from "../../types";
 import type { Account } from "../../types";
 
 interface AccountsOverviewProps {
   accounts: Account[];
 }
-
-const fmt = (v: number) =>
-  new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(v);
-
-const typeLabel: Record<string, string> = {
-  bank:        "Bancaria",
-  cash:        "Efectivo",
-  credit_card: "Tarjeta",
-  wallet:      "Wallet",
-  savings:     "Ahorro",
-};
 
 export function AccountsOverview({ accounts }: AccountsOverviewProps) {
   const total = accounts.reduce((s, a) => s + a.current_balance, 0);
@@ -25,7 +16,7 @@ export function AccountsOverview({ accounts }: AccountsOverviewProps) {
       {/* Header */}
       <div className="px-5 pt-4 pb-3 border-b border-zinc-800/60 shrink-0 flex items-baseline justify-between">
         <p className="text-[10px] font-semibold tracking-widest uppercase text-zinc-500">Cuentas</p>
-        <p className="text-xs font-bold font-mono text-zinc-100">{fmt(total)}</p>
+        <p className="text-xs font-bold font-mono text-zinc-100">{fmtEUR(total)}</p>
       </div>
 
       {/* Scrollable list */}
@@ -42,12 +33,12 @@ export function AccountsOverview({ accounts }: AccountsOverviewProps) {
             >
               <div className="min-w-0">
                 <p className="text-xs font-medium text-zinc-200 truncate">{account.name}</p>
-                <p className="text-[10px] text-zinc-600">{typeLabel[account.type] ?? account.type}</p>
+                <p className="text-[10px] text-zinc-600">{AccountTypeLabels[account.type] ?? account.type}</p>
               </div>
               <p className={`text-xs font-bold font-mono tabular-nums shrink-0 ${
                 account.current_balance >= 0 ? "text-zinc-100" : "text-red-400"
               }`}>
-                {fmt(account.current_balance)}
+                {fmtEUR(account.current_balance)}
               </p>
             </div>
           ))
