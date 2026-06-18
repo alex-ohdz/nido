@@ -1,19 +1,11 @@
 "use client";
 
-import { cn } from "@/lib/utils";
+import { cn, fmtEUR, fmtLocalDate } from "@/lib/utils";
 import type { TransactionWithDetails } from "../../types";
 
 interface RecentTransactionsProps {
   transactions: TransactionWithDetails[];
 }
-
-const fmt = (v: number) =>
-  new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(v);
-
-const fmtDate = (d: string) => {
-  const [y, mo, day] = d.split("-").map(Number);
-  return new Date(y, mo - 1, day).toLocaleDateString("es-ES", { day: "2-digit", month: "short" });
-};
 
 export function RecentTransactions({ transactions }: RecentTransactionsProps) {
   return (
@@ -46,14 +38,14 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
                   {tx.description || tx.category?.name || "—"}
                 </p>
                 <p className="text-[10px] text-zinc-600 truncate">
-                  {tx.category?.name} · {fmtDate(tx.date)}
+                  {tx.category?.name} · {fmtLocalDate(tx.date, { day: "2-digit", month: "short" })}
                 </p>
               </div>
               <p className={cn(
                 "text-xs font-bold font-mono tabular-nums shrink-0",
                 tx.type === "income" ? "text-lime-400" : "text-red-400"
               )}>
-                {tx.type === "income" ? "+" : "-"}{fmt(Math.abs(tx.amount))}
+                {tx.type === "income" ? "+" : "-"}{fmtEUR(Math.abs(tx.amount))}
               </p>
             </div>
           ))

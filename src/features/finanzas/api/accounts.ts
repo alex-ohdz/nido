@@ -1,13 +1,6 @@
-/**
- * Accounts API - CRUD operations for accounts table
- */
-
 import { supabase } from '@/lib/supabaseClient';
 import type { Account, AccountInsert, AccountUpdate } from '../types';
 
-/**
- * Get all accounts for the authenticated user
- */
 export async function getAccounts(userId: string) {
   const { data, error } = await supabase
     .from('accounts')
@@ -19,9 +12,6 @@ export async function getAccounts(userId: string) {
   return data as Account[];
 }
 
-/**
- * Get a single account by ID
- */
 export async function getAccountById(accountId: string) {
   const { data, error } = await supabase
     .from('accounts')
@@ -33,9 +23,6 @@ export async function getAccountById(accountId: string) {
   return data as Account;
 }
 
-/**
- * Get active accounts only
- */
 export async function getActiveAccounts(userId: string) {
   const { data, error } = await supabase
     .from('accounts')
@@ -48,16 +35,10 @@ export async function getActiveAccounts(userId: string) {
   return data as Account[];
 }
 
-/**
- * Create a new account
- */
 export async function createAccount(userId: string, input: Omit<AccountInsert, 'user_id'>) {
   const { data, error } = await supabase
     .from('accounts')
-    .insert({
-      user_id: userId,
-      ...input,
-    })
+    .insert({ user_id: userId, ...input })
     .select()
     .single();
 
@@ -65,9 +46,6 @@ export async function createAccount(userId: string, input: Omit<AccountInsert, '
   return data as Account;
 }
 
-/**
- * Update an existing account
- */
 export async function updateAccount(accountId: string, updates: AccountUpdate) {
   const { data, error } = await supabase
     .from('accounts')
@@ -80,29 +58,11 @@ export async function updateAccount(accountId: string, updates: AccountUpdate) {
   return data as Account;
 }
 
-/**
- * Hard delete an account (use with caution)
- */
 export async function deleteAccount(accountId: string) {
-  const { error } = await supabase
-    .from('accounts')
-    .delete()
-    .eq('id', accountId);
-
+  const { error } = await supabase.from('accounts').delete().eq('id', accountId);
   if (error) throw error;
 }
 
-/**
- * Get total balance across all active accounts
- */
-export async function getTotalBalance(userId: string): Promise<number> {
-  const accounts = await getActiveAccounts(userId);
-  return accounts.reduce((total, account) => total + account.current_balance, 0);
-}
-
-/**
- * Recalculate account balance using database function
- */
 export async function recalculateAccountBalance(accountId: string): Promise<number> {
   const { data, error } = await supabase.rpc('recalculate_account_balance', {
     account_uuid: accountId,

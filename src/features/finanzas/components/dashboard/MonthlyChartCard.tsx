@@ -3,20 +3,12 @@
 import { useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { Icon } from "@/components/ui";
-import { iconsMap } from "@/lib";
-
-interface MonthlyData {
-  month: string;
-  income: number;
-  expense: number;
-}
+import { iconsMap, fmtEUR } from "@/lib";
+import type { MonthlyData } from "../../types";
 
 interface MonthlyChartCardProps {
   data: MonthlyData[];
 }
-
-const fmt = (v: number) =>
-  new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(v);
 
 interface TooltipEntry { name: string; value: number; color: string }
 interface CustomTooltipProps { active?: boolean; payload?: TooltipEntry[]; label?: string }
@@ -28,7 +20,7 @@ function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
       <p className="font-semibold text-zinc-300 mb-1.5 tracking-wide">{label}</p>
       {payload.map((e, i) => (
         <p key={i} style={{ color: e.color }} className="font-medium">
-          {e.name}: {fmt(e.value)}
+          {e.name}: {fmtEUR(e.value)}
         </p>
       ))}
     </div>

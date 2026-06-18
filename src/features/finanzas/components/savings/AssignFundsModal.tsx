@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
+import { fmtEUR } from "@/lib/utils";
 import type { SavingsGoal, Account } from "../../types";
 
 interface AssignFundsModalProps {
@@ -12,9 +13,6 @@ interface AssignFundsModalProps {
   goal: SavingsGoal | null;
   accounts: Account[];
 }
-
-const fmt = (v: number) =>
-  new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(v);
 
 const inputClass =
   "w-full px-3 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-lime-400/60 focus:ring-1 focus:ring-lime-400/20 transition-colors";
@@ -44,7 +42,7 @@ export function AssignFundsModal({ isOpen, onClose, onSubmit, goal, accounts }: 
     const n = parseFloat(amount);
     if (!amount || isNaN(n) || n <= 0) { setError("Ingresa una cantidad válida"); return; }
     if (n > available)  { setError(`Saldo insuficiente en ${selectedAccount?.name || "la cuenta"}`); return; }
-    if (remaining != null && n > remaining) { setError(`El máximo necesario es ${fmt(remaining)}`); return; }
+    if (remaining != null && n > remaining) { setError(`El máximo necesario es ${fmtEUR(remaining)}`); return; }
     onSubmit(goal.id, accountId, n);
     onClose();
   };
@@ -77,7 +75,7 @@ export function AssignFundsModal({ isOpen, onClose, onSubmit, goal, accounts }: 
             <div className="flex justify-between text-xs">
               <span className="text-zinc-500">Acumulado</span>
               <span className="font-mono font-semibold text-zinc-200">
-                {fmt(goal.accumulated)}{goal.target != null ? ` / ${fmt(goal.target)}` : ""}
+                {fmtEUR(goal.accumulated)}{goal.target != null ? ` / ${fmtEUR(goal.target)}` : ""}
               </span>
             </div>
             {goal.target != null && (
@@ -87,7 +85,7 @@ export function AssignFundsModal({ isOpen, onClose, onSubmit, goal, accounts }: 
                 </div>
                 <div className="flex justify-between text-[10px] text-zinc-600">
                   <span>{Math.round(pct)}%</span>
-                  {remaining != null && <span>Faltan {fmt(remaining)}</span>}
+                  {remaining != null && <span>Faltan {fmtEUR(remaining)}</span>}
                 </div>
               </>
             )}
@@ -100,7 +98,7 @@ export function AssignFundsModal({ isOpen, onClose, onSubmit, goal, accounts }: 
               className={inputClass}>
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.name} — {fmt(a.current_balance)}
+                  {a.name} — {fmtEUR(a.current_balance)}
                 </option>
               ))}
             </select>
