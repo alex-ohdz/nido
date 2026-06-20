@@ -8,7 +8,7 @@ import type { SavingsGoal } from "../../types";
 interface AddGoalModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: Omit<SavingsGoal, "id" | "user_id" | "accumulated" | "completed" | "completed_at" | "pinned" | "created_at" | "updated_at">) => void;
+  onSubmit: (data: Omit<SavingsGoal, "id" | "user_id" | "household_id" | "accumulated" | "completed" | "completed_at" | "pinned" | "created_at" | "updated_at">) => void;
   editingGoal?: SavingsGoal;
 }
 

@@ -1,10 +1,9 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, useMemo, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { isDeviceTrusted, trustDevice } from "@/features/auth/api/trustedDevices";
-import type { User as DBUser } from "@/features/finanzas/types";
 
 interface User {
   id: string;
@@ -34,6 +33,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [mfaUserId,   setMfaUserId]   = useState<string | null>(null);
   const router = useRouter();
 
+  // Stable — supabase and state setters never change
+  const loadUserProfile = useCallback(async (userId: string) => {
+    const { data, error } = await supabase
+      .from("users")
+      .select("*")
+      .eq("id", userId)
+      .single();
+
+    if (data && !error) {
+      setUser({ id: data.id, name: data.name, email: data.email, avatar: data.avatar || undefined });
+    }
+    setIsLoading(false);
+  }, []);
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) loadUserProfile(session.user.id);
@@ -46,38 +59,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [loadUserProfile]);
 
-  const loadUserProfile = async (userId: string) => {
-    const { data, error } = await supabase
-      .from("users")
-      .select("*")
-      .eq("id", userId)
-      .single();
-
-    if (data && !error) {
-      setUser({ id: data.id, name: data.name, email: data.email, avatar: data.avatar || undefined });
-    }
-    setIsLoading(false);
-  };
-
-  const login = async (email: string, password: string): Promise<LoginResult> => {
+  const login = useCallback(async (email: string, password: string): Promise<LoginResult> => {
     setIsLoading(true);
     try {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error || !data.user) { setIsLoading(false); return "error"; }
 
-      // Check if MFA is required
       const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
       if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
         const { data: factors } = await supabase.auth.mfa.listFactors();
         const totp = factors?.totp?.find(f => f.status === "verified");
 
         if (totp) {
-          // Check if this device is trusted → skip MFA step
           const trusted = await isDeviceTrusted(data.user.id);
           if (trusted) {
-            // Silently complete: device is trusted, proceed without TOTP
             await loadUserProfile(data.user.id);
             return "ok";
           }
@@ -94,9 +91,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsLoading(false);
       return "error";
     }
-  };
+  }, [loadUserProfile]);
 
-  const verifyMfa = async (code: string, trustThisDevice: boolean): Promise<boolean> => {
+  const verifyMfa = useCallback(async (code: string, trustThisDevice: boolean): Promise<boolean> => {
     if (!mfaFactorId || !mfaUserId) return false;
     setIsLoading(true);
     try {
@@ -116,9 +113,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsLoading(false);
       return false;
     }
-  };
+  }, [mfaFactorId, mfaUserId, loadUserProfile]);
 
-  const register = async (name: string, email: string, password: string): Promise<boolean> => {
+  const register = useCallback(async (name: string, email: string, password: string): Promise<boolean> => {
     setIsLoading(true);
     try {
       const { data: authData, error: authError } = await supabase.auth.signUp({
@@ -135,16 +132,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsLoading(false);
       return false;
     }
-  };
+  }, [loadUserProfile]);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     await supabase.auth.signOut();
     setUser(null);
     router.push("/login");
-  };
+  }, [router]);
+
+  const value = useMemo(
+    () => ({ user, isAuthenticated: !!user, isLoading, login, verifyMfa, register, logout }),
+    [user, isLoading, login, verifyMfa, register, logout],
+  );
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, login, verifyMfa, register, logout }}>
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );
@@ -155,3 +157,4 @@ export function useAuth() {
   if (!ctx) throw new Error("useAuth must be used within an AuthProvider");
   return ctx;
 }
+

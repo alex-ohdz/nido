@@ -11,8 +11,10 @@ interface TransactionsTableProps {
   accounts: Account[];
   persons: Person[];
   filters: { month: string; category: string; person: string; searchText: string };
-  onEdit?: (transaction: Transaction) => void;
-  onDelete?: (transactionId: string) => void;
+  onEdit?:            (transaction: Transaction) => void;
+  onDelete?:          (transactionId: string) => void;
+  onRepeat?:          (transaction: Transaction) => void;
+  onToggleRecurring?: (transactionId: string) => void;
 }
 
 const fmt = (v: number) =>
@@ -24,7 +26,8 @@ function fmtDate(dateStr: string) {
 }
 
 export function TransactionsTable({
-  transactions, categories, accounts, persons, filters, onEdit, onDelete,
+  transactions, categories, accounts, persons, filters,
+  onEdit, onDelete, onRepeat, onToggleRecurring,
 }: TransactionsTableProps) {
   const filtered = transactions.filter((tx) => {
     if (filters.month !== "all") {
@@ -48,14 +51,13 @@ export function TransactionsTable({
   });
 
   const sorted = [...filtered].sort((a, b) => {
-    const aSalary = a.note?.includes("[RECURRING_SALARY]") ?? false;
-    const bSalary = b.note?.includes("[RECURRING_SALARY]") ?? false;
-    if (aSalary && !bSalary) return -1;
-    if (!aSalary && bSalary) return 1;
+    const aRec = a.is_recurring || a.note?.includes("[RECURRING_SALARY]") ? 1 : 0;
+    const bRec = b.is_recurring || b.note?.includes("[RECURRING_SALARY]") ? 1 : 0;
+    if (aRec !== bRec) return bRec - aRec;
     return b.date.localeCompare(a.date);
   });
 
-  const hasActions = onEdit || onDelete;
+  const hasActions = onEdit || onDelete || onRepeat || onToggleRecurring;
 
   return (
     <div className="overflow-x-auto">
@@ -88,11 +90,11 @@ export function TransactionsTable({
             </tr>
           ) : (
             sorted.map((tx) => {
-              const cat    = categories.find((c) => c.id === tx.category_id);
-              const acc    = accounts.find((a) => a.id === tx.account_id);
-              const pers   = persons.find((p) => p.id === tx.person_id);
-              const salary = tx.note?.includes("[RECURRING_SALARY]") ?? false;
-              const note   = tx.note?.replace("[RECURRING_SALARY]", "").trim();
+              const cat        = categories.find((c) => c.id === tx.category_id);
+              const acc        = accounts.find((a) => a.id === tx.account_id);
+              const pers       = persons.find((p) => p.id === tx.person_id);
+              const isRecurring = tx.is_recurring || tx.note?.includes("[RECURRING_SALARY]");
+              const note        = tx.note?.replace("[RECURRING_SALARY]", "").trim();
 
               return (
                 <tr
@@ -102,7 +104,7 @@ export function TransactionsTable({
                   {/* Fecha */}
                   <td className="py-3 px-5">
                     <div className="flex items-center gap-1.5">
-                      {salary && (
+                      {isRecurring && (
                         <Icon name={iconsMap.repeat} size={11} className="text-lime-400 shrink-0" />
                       )}
                       <span className="text-xs text-zinc-400 tabular-nums">{fmtDate(tx.date)}</span>
@@ -161,6 +163,25 @@ export function TransactionsTable({
                   {hasActions && (
                     <td className="py-3 px-5">
                       <div className="flex items-center justify-end gap-1">
+                        {onRepeat && isRecurring && (
+                          <button
+                            onClick={() => onRepeat(tx)}
+                            className="flex items-center gap-1 px-2 py-1 bg-lime-400/10 hover:bg-lime-400/20 text-lime-400 text-[10px] font-semibold rounded-md transition-colors"
+                            title="Repetir este mes"
+                          >
+                            <Icon name={iconsMap.repeat} size={10} />
+                            Repetir
+                          </button>
+                        )}
+                        {onToggleRecurring && !isRecurring && (
+                          <button
+                            onClick={() => onToggleRecurring(tx.id)}
+                            className="p-1.5 hover:bg-zinc-700/60 rounded-lg transition-colors"
+                            title="Marcar como recurrente"
+                          >
+                            <Icon name={iconsMap.repeat} size={13} className="text-zinc-600 hover:text-lime-400" />
+                          </button>
+                        )}
                         {onEdit && (
                           <button
                             onClick={() => onEdit(tx)}

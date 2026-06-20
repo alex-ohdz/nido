@@ -1,168 +1,96 @@
-/**
- * Budgets API - CRUD operations for budgets table
- */
-
 import { supabase } from '@/lib/supabaseClient';
 import type { Budget, BudgetInsert, BudgetUpdate } from '../types';
 
-/**
- * Get all budgets for the authenticated user
- */
-export async function getBudgets(userId: string) {
+const BUD_SELECT = `*, category:categories(name, icon)`;
+
+export async function getBudgets() {
   const { data, error } = await supabase
     .from('budgets')
-    .select(`
-      *,
-      category:categories(name, icon)
-    `)
-    .eq('user_id', userId)
+    .select(BUD_SELECT)
     .order('month', { ascending: false });
-
   if (error) throw error;
   return data;
 }
 
-/**
- * Get budgets for specific month
- */
-export async function getBudgetsByMonth(userId: string, month: string) {
+export async function getBudgetsByMonth(month: string) {
   const { data, error } = await supabase
     .from('budgets')
-    .select(`
-      *,
-      category:categories(name, icon)
-    `)
-    .eq('user_id', userId)
+    .select(BUD_SELECT)
     .eq('month', month)
     .order('monthly_limit', { ascending: false });
-
   if (error) throw error;
   return data;
 }
 
-/**
- * Get budget for specific category and month
- */
-export async function getBudgetByCategoryAndMonth(
-  userId: string,
-  categoryId: string,
-  month: string
-) {
+export async function getBudgetByCategoryAndMonth(categoryId: string, month: string) {
   const { data, error } = await supabase
     .from('budgets')
-    .select(`
-      *,
-      category:categories(name, icon)
-    `)
-    .eq('user_id', userId)
+    .select(BUD_SELECT)
     .eq('category_id', categoryId)
     .eq('month', month)
     .single();
-
   if (error) throw error;
   return data;
 }
 
-/**
- * Get exceeded budgets for current month
- */
-export async function getExceededBudgets(userId: string, month: string) {
+export async function getExceededBudgets(month: string) {
   const { data, error } = await supabase
     .from('budgets')
-    .select(`
-      *,
-      category:categories(name, icon)
-    `)
-    .eq('user_id', userId)
+    .select(BUD_SELECT)
     .eq('month', month)
     .eq('status', 'exceeded')
     .order('spent', { ascending: false });
-
   if (error) throw error;
   return data;
 }
 
-/**
- * Create a new budget
- */
-export async function createBudget(userId: string, input: Omit<BudgetInsert, 'user_id'>) {
+export async function createBudget(
+  householdId: string,
+  input: Omit<BudgetInsert, 'user_id' | 'household_id'>,
+) {
   const { data, error } = await supabase
     .from('budgets')
-    .insert({
-      user_id: userId,
-      ...input,
-    })
-    .select(`
-      *,
-      category:categories(name, icon)
-    `)
+    .insert({ household_id: householdId, ...input })
+    .select(BUD_SELECT)
     .single();
-
   if (error) throw error;
   return data;
 }
 
-/**
- * Update an existing budget
- */
 export async function updateBudget(budgetId: string, updates: BudgetUpdate) {
   const { data, error } = await supabase
     .from('budgets')
     .update(updates)
     .eq('id', budgetId)
-    .select(`
-      *,
-      category:categories(name, icon)
-    `)
+    .select(BUD_SELECT)
     .single();
-
   if (error) throw error;
   return data;
 }
 
-/**
- * Delete a budget
- */
 export async function deleteBudget(budgetId: string) {
-  const { error } = await supabase
-    .from('budgets')
-    .delete()
-    .eq('id', budgetId);
-
+  const { error } = await supabase.from('budgets').delete().eq('id', budgetId);
   if (error) throw error;
 }
 
-/**
- * Get budget summary for current month
- */
-export async function getMonthBudgetSummary(userId: string, month: string) {
-  const budgets = await getBudgetsByMonth(userId, month);
-
-  const summary = budgets.reduce(
-    (acc, budget) => {
-      acc.totalLimit += budget.monthly_limit;
-      acc.totalSpent += budget.spent;
-      acc.totalRemaining += budget.monthly_limit - budget.spent;
-
-      if (budget.status === 'exceeded') acc.exceededCount++;
-      if (budget.status === 'warning') acc.warningCount++;
-
+export async function getMonthBudgetSummary(month: string) {
+  const budgets = await getBudgetsByMonth(month);
+  const summary = (budgets ?? []).reduce(
+    (acc, b) => {
+      acc.totalLimit     += b.monthly_limit;
+      acc.totalSpent     += b.spent;
+      acc.totalRemaining += b.monthly_limit - b.spent;
+      if (b.status === 'exceeded') acc.exceededCount++;
+      if (b.status === 'warning')  acc.warningCount++;
       return acc;
     },
-    {
-      totalLimit: 0,
-      totalSpent: 0,
-      totalRemaining: 0,
-      exceededCount: 0,
-      warningCount: 0,
-    }
+    { totalLimit: 0, totalSpent: 0, totalRemaining: 0, exceededCount: 0, warningCount: 0 },
   );
-
   return {
     ...summary,
-    budgetCount: budgets.length,
-    percentageSpent: summary.totalLimit > 0 
-      ? (summary.totalSpent / summary.totalLimit) * 100 
+    budgetCount:      (budgets ?? []).length,
+    percentageSpent:  summary.totalLimit > 0
+      ? (summary.totalSpent / summary.totalLimit) * 100
       : 0,
   };
 }

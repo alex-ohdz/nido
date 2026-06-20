@@ -66,7 +66,7 @@ export function FinanzasSidebar({
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 px-3 py-3 overflow-y-auto">
+      <nav className="flex-1 px-2 py-3 overflow-y-auto">
         <ul className="space-y-0.5">{renderChildren()}</ul>
       </nav>
 

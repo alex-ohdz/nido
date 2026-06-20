@@ -4,80 +4,58 @@ import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
 
 interface AlertDialogProps {
-  isOpen: boolean;
-  onClose: () => void;
-  title: string;
-  message: string;
-  buttonText?: string;
-  type?: "success" | "error" | "warning" | "info";
+  isOpen:       boolean;
+  onClose:      () => void;
+  title:        string;
+  message:      string;
+  buttonText?:  string;
+  type?:        "success" | "error" | "warning" | "info";
 }
 
 export function AlertDialog({
-  isOpen,
-  onClose,
-  title,
-  message,
-  buttonText = "Aceptar",
-  type = "info",
+  isOpen, onClose, title, message,
+  buttonText = "Aceptar", type = "info",
 }: AlertDialogProps) {
   if (!isOpen) return null;
 
-  const typeStyles = {
-    success: {
-      icon: iconsMap.checkCircle,
-      iconBg: "bg-green-100 dark:bg-green-900/30",
-      iconColor: "text-green-600 dark:text-green-400",
-      button: "bg-green-600 hover:bg-green-700",
-    },
-    error: {
-      icon: iconsMap.alertCircle,
-      iconBg: "bg-red-100 dark:bg-red-900/30",
-      iconColor: "text-red-600 dark:text-red-400",
-      button: "bg-red-600 hover:bg-red-700",
-    },
-    warning: {
-      icon: iconsMap.warning,
-      iconBg: "bg-yellow-100 dark:bg-yellow-900/30",
-      iconColor: "text-yellow-600 dark:text-yellow-400",
-      button: "bg-yellow-600 hover:bg-yellow-700",
-    },
-    info: {
-      icon: iconsMap.info,
-      iconBg: "bg-blue-100 dark:bg-blue-900/30",
-      iconColor: "text-blue-600 dark:text-blue-400",
-      button: "bg-blue-600 hover:bg-blue-700",
-    },
-  };
-
-  const style = typeStyles[type];
+  const cfg = {
+    success: { icon: iconsMap.checkCircle, iconCls: "bg-lime-400/10 text-lime-400"    },
+    error:   { icon: iconsMap.alertCircle, iconCls: "bg-red-400/10 text-red-400"      },
+    warning: { icon: iconsMap.warning,     iconCls: "bg-amber-400/10 text-amber-400"  },
+    info:    { icon: iconsMap.info,        iconCls: "bg-zinc-700/60 text-zinc-400"    },
+  }[type];
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white dark:bg-slate-800 rounded-lg max-w-md w-full p-6 shadow-xl">
-        {/* Icon */}
-        <div className="flex justify-center mb-4">
-          <div className={`${style.iconBg} rounded-full p-3`}>
-            <Icon name={style.icon} size={32} className={style.iconColor} />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+      <div className="bg-zinc-900 border border-zinc-800/60 rounded-xl shadow-2xl w-full max-w-sm mx-4">
+
+        <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800/60">
+          <div className="flex items-center gap-2.5">
+            <div className={`p-1.5 rounded-lg ${cfg.iconCls}`}>
+              <Icon name={cfg.icon} size={13} />
+            </div>
+            <h2 className="text-sm font-semibold text-zinc-100">{title}</h2>
           </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 hover:bg-zinc-800 rounded-lg transition-colors"
+          >
+            <Icon name={iconsMap.close} size={15} className="text-zinc-500" />
+          </button>
         </div>
 
-        {/* Title */}
-        <h2 className="text-xl font-bold text-slate-900 dark:text-white text-center mb-3">
-          {title}
-        </h2>
+        <div className="px-5 py-4">
+          <p className="text-xs text-zinc-400 whitespace-pre-line leading-relaxed">{message}</p>
+        </div>
 
-        {/* Message */}
-        <p className="text-slate-600 dark:text-slate-400 text-center mb-6 whitespace-pre-line">
-          {message}
-        </p>
-
-        {/* Action */}
-        <button
-          onClick={onClose}
-          className={`w-full py-2.5 px-4 ${style.button} rounded-lg font-medium text-white transition-colors`}
-        >
-          {buttonText}
-        </button>
+        <div className="px-5 pb-5">
+          <button
+            onClick={onClose}
+            className="w-full px-4 py-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-sm font-medium rounded-lg transition-colors"
+          >
+            {buttonText}
+          </button>
+        </div>
       </div>
     </div>
   );

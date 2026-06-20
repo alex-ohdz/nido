@@ -12,7 +12,8 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // Rutas públicas que no requieren autenticación
     const publicRoutes = ["/login"];
-    const isPublicRoute = publicRoutes.includes(pathname);
+    const isPublicRoute =
+      publicRoutes.includes(pathname) || pathname.startsWith("/invite");
 
     if (!isLoading && !isAuthenticated && !isPublicRoute) {
       router.push("/login");
@@ -25,7 +26,8 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
   // Rutas públicas
   const publicRoutes = ["/login"];
-  const isPublicRoute = publicRoutes.includes(pathname);
+  const isPublicRoute =
+    publicRoutes.includes(pathname) || pathname.startsWith("/invite");
 
   // Mostrar loading mientras verifica autenticación
   if (isLoading) {

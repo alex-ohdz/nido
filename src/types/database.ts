@@ -19,34 +19,44 @@ export type Database = {
         Row: {
           created_at: string
           current_balance: number
+          household_id: string
           id: string
           name: string
           status: string
           type: Database["public"]["Enums"]["account_type"]
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         Insert: {
           created_at?: string
           current_balance?: number
+          household_id: string
           id?: string
           name: string
           status?: string
           type: Database["public"]["Enums"]["account_type"]
           updated_at?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           created_at?: string
           current_balance?: number
+          household_id?: string
           id?: string
           name?: string
           status?: string
           type?: Database["public"]["Enums"]["account_type"]
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "accounts_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "accounts_user_id_fkey"
             columns: ["user_id"]
@@ -60,35 +70,38 @@ export type Database = {
         Row: {
           category_id: string
           created_at: string
+          household_id: string
           id: string
           month: string
           monthly_limit: number
           spent: number
           status: Database["public"]["Enums"]["budget_status"] | null
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         Insert: {
           category_id: string
           created_at?: string
+          household_id: string
           id?: string
           month: string
           monthly_limit: number
           spent?: number
           status?: Database["public"]["Enums"]["budget_status"] | null
           updated_at?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           category_id?: string
           created_at?: string
+          household_id?: string
           id?: string
           month?: string
           monthly_limit?: number
           spent?: number
           status?: Database["public"]["Enums"]["budget_status"] | null
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -96,6 +109,13 @@ export type Database = {
             columns: ["category_id"]
             isOneToOne: false
             referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budgets_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
             referencedColumns: ["id"]
           },
           {
@@ -110,6 +130,7 @@ export type Database = {
       categories: {
         Row: {
           created_at: string
+          household_id: string | null
           icon: string
           id: string
           is_system: boolean | null
@@ -119,6 +140,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          household_id?: string | null
           icon?: string
           id?: string
           is_system?: boolean | null
@@ -128,6 +150,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          household_id?: string | null
           icon?: string
           id?: string
           is_system?: boolean | null
@@ -137,6 +160,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "categories_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "categories_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
@@ -145,29 +175,142 @@ export type Database = {
           },
         ]
       }
-      persons: {
+      household_invitations: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          declined_at: string | null
+          expires_at: string
+          household_id: string
+          id: string
+          invited_by: string | null
+          invited_email: string
+          role: string
+          token: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          declined_at?: string | null
+          expires_at?: string
+          household_id: string
+          id?: string
+          invited_by?: string | null
+          invited_email: string
+          role?: string
+          token?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          declined_at?: string | null
+          expires_at?: string
+          household_id?: string
+          id?: string
+          invited_by?: string | null
+          invited_email?: string
+          role?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "household_invitations_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      household_members: {
+        Row: {
+          household_id: string
+          id: string
+          is_active: boolean
+          joined_at: string
+          left_at: string | null
+          role: string
+          user_id: string
+        }
+        Insert: {
+          household_id: string
+          id?: string
+          is_active?: boolean
+          joined_at?: string
+          left_at?: string | null
+          role?: string
+          user_id: string
+        }
+        Update: {
+          household_id?: string
+          id?: string
+          is_active?: boolean
+          joined_at?: string
+          left_at?: string | null
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "household_members_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      households: {
         Row: {
           created_at: string
           id: string
-          is_default: boolean | null
           name: string
-          user_id: string
         }
         Insert: {
           created_at?: string
           id?: string
-          is_default?: boolean | null
-          name: string
-          user_id: string
+          name?: string
         }
         Update: {
           created_at?: string
           id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      persons: {
+        Row: {
+          created_at: string
+          household_id: string
+          id: string
+          is_default: boolean | null
+          name: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          household_id: string
+          id?: string
+          is_default?: boolean | null
+          name: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          household_id?: string
+          id?: string
           is_default?: boolean | null
           name?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "persons_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "persons_user_id_fkey"
             columns: ["user_id"]
@@ -185,6 +328,7 @@ export type Database = {
           created_at: string
           description: string | null
           due_date: string | null
+          household_id: string
           icon: string
           id: string
           name: string
@@ -192,7 +336,7 @@ export type Database = {
           priority: Database["public"]["Enums"]["priority_level"]
           target: number | null
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         Insert: {
           accumulated?: number
@@ -201,6 +345,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           due_date?: string | null
+          household_id: string
           icon?: string
           id?: string
           name: string
@@ -208,7 +353,7 @@ export type Database = {
           priority?: Database["public"]["Enums"]["priority_level"]
           target?: number | null
           updated_at?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           accumulated?: number
@@ -217,6 +362,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           due_date?: string | null
+          household_id?: string
           icon?: string
           id?: string
           name?: string
@@ -224,9 +370,16 @@ export type Database = {
           priority?: Database["public"]["Enums"]["priority_level"]
           target?: number | null
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "savings_goals_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "savings_goals_user_id_fkey"
             columns: ["user_id"]
@@ -243,9 +396,10 @@ export type Database = {
           created_at: string
           date: string
           goal_id: string
+          household_id: string
           id: string
           note: string | null
-          user_id: string
+          user_id: string | null
         }
         Insert: {
           account_id: string
@@ -253,9 +407,10 @@ export type Database = {
           created_at?: string
           date?: string
           goal_id: string
+          household_id: string
           id?: string
           note?: string | null
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           account_id?: string
@@ -263,9 +418,10 @@ export type Database = {
           created_at?: string
           date?: string
           goal_id?: string
+          household_id?: string
           id?: string
           note?: string | null
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -283,45 +439,14 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "savings_transactions_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "savings_transactions_household_id_fkey"
+            columns: ["household_id"]
             isOneToOne: false
-            referencedRelation: "users"
+            referencedRelation: "households"
             referencedColumns: ["id"]
           },
-        ]
-      }
-      trusted_devices: {
-        Row: {
-          id: string
-          user_id: string
-          device_token: string
-          device_name: string | null
-          last_used_at: string
-          expires_at: string
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          user_id: string
-          device_token: string
-          device_name?: string | null
-          last_used_at?: string
-          expires_at: string
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          user_id?: string
-          device_token?: string
-          device_name?: string | null
-          last_used_at?: string
-          expires_at?: string
-          created_at?: string
-        }
-        Relationships: [
           {
-            foreignKeyName: "trusted_devices_user_id_fkey"
+            foreignKeyName: "savings_transactions_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "users"
@@ -387,14 +512,16 @@ export type Database = {
           created_at: string
           date: string
           description: string
+          household_id: string
           id: string
+          is_recurring: boolean | null
           note: string | null
           payment_method: string | null
           person_id: string | null
           status: Database["public"]["Enums"]["transaction_status"]
           type: Database["public"]["Enums"]["transaction_type"]
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         Insert: {
           account_id: string
@@ -403,14 +530,16 @@ export type Database = {
           created_at?: string
           date?: string
           description: string
+          household_id: string
           id?: string
+          is_recurring?: boolean | null
           note?: string | null
           payment_method?: string | null
           person_id?: string | null
           status?: Database["public"]["Enums"]["transaction_status"]
           type: Database["public"]["Enums"]["transaction_type"]
           updated_at?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           account_id?: string
@@ -419,14 +548,16 @@ export type Database = {
           created_at?: string
           date?: string
           description?: string
+          household_id?: string
           id?: string
+          is_recurring?: boolean | null
           note?: string | null
           payment_method?: string | null
           person_id?: string | null
           status?: Database["public"]["Enums"]["transaction_status"]
           type?: Database["public"]["Enums"]["transaction_type"]
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -444,6 +575,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "transactions_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "transactions_person_id_fkey"
             columns: ["person_id"]
             isOneToOne: false
@@ -452,6 +590,44 @@ export type Database = {
           },
           {
             foreignKeyName: "transactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trusted_devices: {
+        Row: {
+          created_at: string
+          device_name: string | null
+          device_token: string
+          expires_at: string
+          id: string
+          last_used_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          device_name?: string | null
+          device_token: string
+          expires_at: string
+          id?: string
+          last_used_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          device_name?: string | null
+          device_token?: string
+          expires_at?: string
+          id?: string
+          last_used_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trusted_devices_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "users"
@@ -491,6 +667,33 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      active_household_id: { Args: never; Returns: string }
+      get_household_member_info: {
+        Args: { p_household_id: string }
+        Returns: Array<{
+          member_id:    string
+          user_id:      string
+          role:         string
+          joined_at:    string
+          email:        string
+          display_name: string
+        }>
+      }
+      get_invitation_by_token: {
+        Args: { p_token: string }
+        Returns: {
+          id:             string
+          household_id:   string
+          household_name: string
+          invited_email:  string
+          role:           string
+          expires_at:     string
+        } | null
+      }
+      accept_household_invitation: {
+        Args: { p_token: string; p_migrate_data: boolean }
+        Returns: Json
+      }
       recalculate_account_balance: {
         Args: { account_uuid: string }
         Returns: number

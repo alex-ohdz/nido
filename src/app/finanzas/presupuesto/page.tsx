@@ -1,121 +1,32 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useCallback } from "react";
 import { Icon } from "@/components/ui";
-import { iconsMap } from "@/lib";
-import { BudgetCard, AddBudgetModal } from "@/features/finanzas/components";
-import {
-  getBudgetsByMonth,
-  createBudget,
-  updateBudget,
-  deleteBudget,
-} from "@/features/finanzas/api/budgets";
-import { getCategories } from "@/features/finanzas/api/categories";
-import { useAuth } from "@/contexts/AuthContext";
-import type { Budget, Category } from "@/features/finanzas/types";
-
-const fmt = (v: number) =>
-  new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(v);
-
-function monthKey(y: number, m: number) {
-  return `${y}-${String(m).padStart(2, "0")}-01`;
-}
-
-function monthLabel(key: string) {
-  const [y, mo] = key.split("-").map(Number);
-  return new Date(y, mo - 1, 1).toLocaleDateString("es-ES", { month: "long", year: "numeric" });
-}
-
-function prevMonth(key: string): string {
-  const [y, mo] = key.split("-").map(Number);
-  return mo === 1 ? monthKey(y - 1, 12) : monthKey(y, mo - 1);
-}
-
-function nextMonth(key: string): string {
-  const [y, mo] = key.split("-").map(Number);
-  return mo === 12 ? monthKey(y + 1, 1) : monthKey(y, mo + 1);
-}
+import { iconsMap, fmtEUR } from "@/lib";
+import { BudgetCard, AddBudgetModal, PresupuestoSkeleton } from "@/features/finanzas/components";
+import { usePresupuesto } from "@/features/finanzas/hooks/usePresupuesto";
+import { useModalRoute } from "@/lib/useModalRoute";
 
 export default function FinanzasPresupuestoPage() {
-  const { user } = useAuth();
+  const {
+    loading, budgets, categories, month, monthLabel,
+    duplicating,
+    stats: { totalLimit, totalSpent, totalRemaining, usedPct, exceeded, warning, usedCategoryIds, isCurrentMonth },
+    goToPrev, goToNext, goToToday,
+    handleCreate, handleUpdateLimit, handleDelete, handleDuplicate,
+  } = usePresupuesto();
 
-  const now = new Date();
-  const [month, setMonth] = useState(monthKey(now.getFullYear(), now.getMonth() + 1));
+  const presupRoute = useModalRoute("nuevo-presupuesto");
 
-  const [budgets, setBudgets]       = useState<Budget[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading]       = useState(true);
-  const [modalOpen, setModalOpen]   = useState(false);
-  const [duplicating, setDuplicating] = useState(false);
+  const onPresupSubmit = useCallback(async (categoryId: string, monthlyLimit: number) => {
+    await handleCreate(categoryId, monthlyLimit);
+    presupRoute.close();
+  }, [handleCreate, presupRoute]);
 
-  const loadData = useCallback(async () => {
-    if (!user) return;
-    setLoading(true);
-    const [budgetData, catData] = await Promise.all([
-      getBudgetsByMonth(user.id, month),
-      getCategories(user.id),
-    ]);
-    if (budgetData) setBudgets(budgetData);
-    if (catData)    setCategories(catData);
-    setLoading(false);
-  }, [user, month]);
-
-  useEffect(() => { loadData(); }, [loadData]);
-
-  const handleCreate = async (categoryId: string, monthlyLimit: number) => {
-    if (!user) return;
-    await createBudget(user.id, { category_id: categoryId, month, monthly_limit: monthlyLimit, spent: 0 });
-    await loadData();
-  };
-
-  const handleUpdateLimit = async (budgetId: string, newLimit: number) => {
-    await updateBudget(budgetId, { monthly_limit: newLimit });
-    await loadData();
-  };
-
-  const handleDelete = async (budgetId: string) => {
-    await deleteBudget(budgetId);
-    await loadData();
-  };
-
-  const handleDuplicate = async () => {
-    if (!user || duplicating) return;
-    setDuplicating(true);
-    try {
-      const prev = prevMonth(month);
-      const prevBudgets = await getBudgetsByMonth(user.id, prev);
-      const usedIds = new Set(budgets.map((b) => b.category_id));
-      const toCreate = (prevBudgets || []).filter((b) => !usedIds.has(b.category_id));
-      await Promise.all(
-        toCreate.map((b) =>
-          createBudget(user.id, {
-            category_id: b.category_id,
-            month,
-            monthly_limit: b.monthly_limit,
-            spent: 0,
-          })
-        )
-      );
-      await loadData();
-    } finally {
-      setDuplicating(false);
-    }
-  };
-
-  const totalLimit     = budgets.reduce((s, b) => s + b.monthly_limit, 0);
-  const totalSpent     = budgets.reduce((s, b) => s + b.spent, 0);
-  const totalRemaining = totalLimit - totalSpent;
-  const usedPct        = totalLimit > 0 ? Math.round((totalSpent / totalLimit) * 100) : 0;
-
-  const exceeded = budgets.filter((b) => b.status === "exceeded");
-  const warning  = budgets.filter((b) => b.status === "warning");
-
-  const usedCategoryIds = budgets.map((b) => b.category_id);
+  if (loading) return <PresupuestoSkeleton />;
 
   return (
     <div className="space-y-5">
-
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold text-zinc-100 tracking-tight">Presupuestos</h1>
@@ -132,7 +43,7 @@ export default function FinanzasPresupuestoPage() {
             {duplicating ? "Duplicando…" : "Duplicar mes anterior"}
           </button>
           <button
-            onClick={() => setModalOpen(true)}
+            onClick={() => presupRoute.open()}
             className="flex items-center gap-2 px-4 py-2 bg-lime-400 hover:bg-lime-300 text-zinc-950 text-xs font-semibold rounded-lg transition-colors"
           >
             <Icon name={iconsMap.add} size={13} />
@@ -141,26 +52,23 @@ export default function FinanzasPresupuestoPage() {
         </div>
       </div>
 
-      {/* Selector de mes */}
       <div className="flex items-center gap-3">
         <button
-          onClick={() => setMonth(prevMonth(month))}
+          onClick={goToPrev}
           className="p-1.5 hover:bg-zinc-800 border border-zinc-700 rounded-lg transition-colors"
         >
           <Icon name={iconsMap.chevronLeft} size={14} className="text-zinc-400" />
         </button>
-        <p className="text-sm font-medium text-zinc-200 capitalize min-w-40 text-center">
-          {monthLabel(month)}
-        </p>
+        <p className="text-sm font-medium text-zinc-200 capitalize min-w-40 text-center">{monthLabel}</p>
         <button
-          onClick={() => setMonth(nextMonth(month))}
+          onClick={goToNext}
           className="p-1.5 hover:bg-zinc-800 border border-zinc-700 rounded-lg transition-colors"
         >
           <Icon name={iconsMap.chevronRight} size={14} className="text-zinc-400" />
         </button>
-        {month !== monthKey(now.getFullYear(), now.getMonth() + 1) && (
+        {!isCurrentMonth && (
           <button
-            onClick={() => setMonth(monthKey(now.getFullYear(), now.getMonth() + 1))}
+            onClick={goToToday}
             className="text-[10px] text-lime-400 hover:text-lime-300 transition-colors ml-1"
           >
             Hoy
@@ -168,28 +76,26 @@ export default function FinanzasPresupuestoPage() {
         )}
       </div>
 
-      {/* Stats */}
-      {!loading && budgets.length > 0 && (
+      {budgets.length > 0 && (
         <div className="grid grid-cols-3 gap-px bg-zinc-800/40 rounded-xl overflow-hidden max-w-2xl">
           <div className="bg-zinc-900 px-5 py-4">
             <p className="text-[10px] font-medium tracking-widest uppercase text-zinc-600 mb-1">Presupuesto</p>
-            <p className="text-2xl font-bold font-mono text-zinc-100 tabular-nums">{fmt(totalLimit)}</p>
+            <p className="text-2xl font-bold font-mono text-zinc-100 tabular-nums">{fmtEUR(totalLimit)}</p>
           </div>
           <div className="bg-zinc-900 px-5 py-4">
             <p className="text-[10px] font-medium tracking-widest uppercase text-zinc-600 mb-1">Gastado</p>
-            <p className="text-2xl font-bold font-mono text-red-400 tabular-nums">{fmt(totalSpent)}</p>
+            <p className="text-2xl font-bold font-mono text-red-400 tabular-nums">{fmtEUR(totalSpent)}</p>
             <p className="text-[10px] text-zinc-600 mt-1">{usedPct}% del total</p>
           </div>
           <div className="bg-zinc-900 px-5 py-4">
             <p className="text-[10px] font-medium tracking-widest uppercase text-zinc-600 mb-1">Disponible</p>
             <p className={`text-2xl font-bold font-mono tabular-nums ${totalRemaining >= 0 ? "text-lime-400" : "text-red-400"}`}>
-              {fmt(totalRemaining)}
+              {fmtEUR(totalRemaining)}
             </p>
           </div>
         </div>
       )}
 
-      {/* Alertas */}
       {(exceeded.length > 0 || warning.length > 0) && (
         <div className="flex flex-col gap-2">
           {exceeded.length > 0 && (
@@ -217,18 +123,11 @@ export default function FinanzasPresupuestoPage() {
         </div>
       )}
 
-      {/* Grid de cards */}
-      {loading ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {[...Array(6)].map((_, i) => (
-            <div key={i} className="bg-zinc-900 border border-zinc-800/60 rounded-xl h-44 animate-pulse" />
-          ))}
-        </div>
-      ) : budgets.length === 0 ? (
+      {budgets.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 gap-2">
           <p className="text-xs text-zinc-500">No hay presupuestos para este mes.</p>
           <button
-            onClick={() => setModalOpen(true)}
+            onClick={() => presupRoute.open()}
             className="text-xs text-lime-400 hover:text-lime-300 transition-colors"
           >
             Crear primer presupuesto →
@@ -249,9 +148,9 @@ export default function FinanzasPresupuestoPage() {
       )}
 
       <AddBudgetModal
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        onSubmit={handleCreate}
+        isOpen={presupRoute.isOpen}
+        onClose={presupRoute.close}
+        onSubmit={onPresupSubmit}
         categories={categories}
         month={month}
         usedCategoryIds={usedCategoryIds}

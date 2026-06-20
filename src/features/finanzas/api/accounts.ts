@@ -1,13 +1,11 @@
 import { supabase } from '@/lib/supabaseClient';
 import type { Account, AccountInsert, AccountUpdate } from '../types';
 
-export async function getAccounts(userId: string) {
+export async function getAccounts() {
   const { data, error } = await supabase
     .from('accounts')
     .select('*')
-    .eq('user_id', userId)
     .order('created_at', { ascending: false });
-
   if (error) throw error;
   return data as Account[];
 }
@@ -18,30 +16,26 @@ export async function getAccountById(accountId: string) {
     .select('*')
     .eq('id', accountId)
     .single();
-
   if (error) throw error;
   return data as Account;
 }
 
-export async function getActiveAccounts(userId: string) {
+export async function getActiveAccounts() {
   const { data, error } = await supabase
     .from('accounts')
     .select('*')
-    .eq('user_id', userId)
     .eq('status', 'active')
     .order('name');
-
   if (error) throw error;
   return data as Account[];
 }
 
-export async function createAccount(userId: string, input: Omit<AccountInsert, 'user_id'>) {
+export async function createAccount(householdId: string, input: Omit<AccountInsert, 'user_id' | 'household_id'>) {
   const { data, error } = await supabase
     .from('accounts')
-    .insert({ user_id: userId, ...input })
+    .insert({ household_id: householdId, ...input })
     .select()
     .single();
-
   if (error) throw error;
   return data as Account;
 }
@@ -53,7 +47,6 @@ export async function updateAccount(accountId: string, updates: AccountUpdate) {
     .eq('id', accountId)
     .select()
     .single();
-
   if (error) throw error;
   return data as Account;
 }
@@ -67,7 +60,6 @@ export async function recalculateAccountBalance(accountId: string): Promise<numb
   const { data, error } = await supabase.rpc('recalculate_account_balance', {
     account_uuid: accountId,
   });
-
   if (error) throw error;
   return data as number;
 }
