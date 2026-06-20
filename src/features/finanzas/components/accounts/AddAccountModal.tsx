@@ -8,7 +8,7 @@ import type { Account } from "../../types";
 interface AddAccountModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (account: Omit<Account, "id" | "created_at" | "updated_at" | "user_id">) => void;
+  onSubmit: (account: Omit<Account, "id" | "created_at" | "updated_at" | "user_id" | "household_id">) => void;
   initialData?: Account;
 }
 

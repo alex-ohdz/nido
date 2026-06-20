@@ -30,8 +30,22 @@ export async function middleware(request: NextRequest) {
 
   const { pathname } = request.nextUrl
 
-  const isProtected = pathname.startsWith('/finanzas') || pathname === '/'
-  const isAuthPage  = pathname === '/login'
+  const isProtected  = pathname.startsWith('/finanzas') || pathname === '/'
+  const isAuthPage   = pathname === '/login'
+  const isAdminRoute = pathname.startsWith('/admin')
+
+  // Admin routes: must be authenticated AND be the configured admin email
+  if (isAdminRoute) {
+    const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL
+    const isAdmin = !!adminEmail && !!user?.email &&
+      user.email.toLowerCase() === adminEmail.toLowerCase()
+
+    if (!isAdmin) {
+      const url = request.nextUrl.clone()
+      url.pathname = user ? '/finanzas/dashboard' : '/login'
+      return NextResponse.redirect(url)
+    }
+  }
 
   if (!user && isProtected) {
     const url = request.nextUrl.clone()

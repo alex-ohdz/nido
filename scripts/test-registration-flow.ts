@@ -115,7 +115,7 @@ async function testCompleteFlow() {
     const { data: account, error: accountError } = await supabase
       .from('accounts')
       .insert({
-        user_id: userId,
+        household_id: userId,
         name: 'Cuenta Principal',
         type: 'bank',
         current_balance: 5000,
@@ -154,7 +154,7 @@ async function testCompleteFlow() {
     const { data: transaction, error: transactionError } = await supabase
       .from('transactions')
       .insert({
-        user_id: userId,
+        household_id: userId,
         account_id: account.id,
         category_id: categories.id,
         description: 'Compra de prueba',
@@ -209,7 +209,7 @@ async function testCompleteFlow() {
     const { data: budget, error: budgetError } = await supabase
       .from('budgets')
       .insert({
-        user_id: userId,
+        household_id: userId,
         category_id: categories.id,
         month: currentMonth,
         monthly_limit: 1000,
@@ -233,7 +233,7 @@ async function testCompleteFlow() {
     const { data: goal, error: goalError } = await supabase
       .from('savings_goals')
       .insert({
-        user_id: userId,
+        household_id: userId,
         name: 'Vacaciones 2026',
         description: 'Viaje a la playa',
         target: 10000,

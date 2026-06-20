@@ -1,149 +1,78 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useCallback } from "react";
 import { Icon } from "@/components/ui";
 import { iconsMap, fmtEUR } from "@/lib";
 import { GoalCard, AssignFundsModal, AddGoalModal } from "@/features/finanzas/components";
-import {
-  getSavingsGoals,
-  addFundsToGoal,
-  createSavingsGoal,
-  updateSavingsGoal,
-  deleteSavingsGoal,
-} from "@/features/finanzas/api/goals";
-import { getAccounts } from "@/features/finanzas/api/accounts";
-import { useAuth } from "@/contexts/AuthContext";
-import type { SavingsGoal, Account } from "@/features/finanzas/types";
+import { useAhorros } from "@/features/finanzas/hooks/useAhorros";
+import { useModalRoute } from "@/lib/useModalRoute";
+import type { SavingsGoal } from "@/features/finanzas/types";
 
-const MAX_PINS = 5;
+type GoalInput = Parameters<ReturnType<typeof useAhorros>["handleCreateGoal"]>[0];
 
 export default function FinanzasAhorrosPage() {
-  const { user } = useAuth();
-
-  const [goals,    setGoals]    = useState<SavingsGoal[]>([]);
-  const [accounts, setAccounts] = useState<Account[]>([]);
-  const [loading,  setLoading]  = useState(true);
-
-  const [pinWarning,      setPinWarning]      = useState(false);
-  const [goalModalOpen,   setGoalModalOpen]   = useState(false);
-  const [editingGoal,     setEditingGoal]     = useState<SavingsGoal | undefined>(undefined);
-  const [assignModalOpen, setAssignModalOpen] = useState(false);
-  const [selectedGoal,    setSelectedGoal]    = useState<SavingsGoal | null>(null);
-
-  const loadData = useCallback(async () => {
-    if (!user) return;
-    setLoading(true);
-    try {
-      const [goalsData, accountsData] = await Promise.all([
-        getSavingsGoals(user.id),
-        getAccounts(user.id),
-      ]);
-      setGoals(goalsData ?? []);
-      setAccounts(accountsData ?? []);
-    } catch (err) {
-      console.error("[ahorros] loadData failed:", err);
-    } finally {
-      setLoading(false);
-    }
-  }, [user]);
-
-  useEffect(() => { loadData(); }, [loadData]);
-
-  const handleCreateGoal = async (
-    data: Omit<SavingsGoal, "id" | "user_id" | "accumulated" | "completed" | "completed_at" | "pinned" | "created_at" | "updated_at">
-  ) => {
-    if (!user) return;
-    await createSavingsGoal(user.id, data);
-    await loadData();
-  };
-
-  const handleEditGoal = async (
-    data: Omit<SavingsGoal, "id" | "user_id" | "accumulated" | "completed" | "completed_at" | "pinned" | "created_at" | "updated_at">
-  ) => {
-    if (!editingGoal) return;
-    await updateSavingsGoal(editingGoal.id, data);
-    setEditingGoal(undefined);
-    await loadData();
-  };
-
-  const handleAssignFunds = (goalId: string) => {
-    const goal = goals.find((g) => g.id === goalId);
-    if (goal) { setSelectedGoal(goal); setAssignModalOpen(true); }
-  };
-
-  const handleSubmitFunds = async (goalId: string, accountId: string, amount: number) => {
-    if (!user) return;
-    await addFundsToGoal(user.id, goalId, accountId, amount);
-    await loadData();
-  };
-
-  const handleToggleComplete = async (goalId: string) => {
-    const goal = goals.find((g) => g.id === goalId);
-    if (!goal) return;
-    await updateSavingsGoal(goalId, { completed: !goal.completed });
-    await loadData();
-  };
-
-  const handleTogglePin = async (goalId: string) => {
-    const goal = goals.find((g) => g.id === goalId);
-    if (!goal) return;
-    const pinnedCount = goals.filter((g) => g.pinned).length;
-    if (!goal.pinned && pinnedCount >= MAX_PINS) {
-      setPinWarning(true);
-      setTimeout(() => setPinWarning(false), 3500);
-      return;
-    }
-    await updateSavingsGoal(goalId, { pinned: !goal.pinned });
-    await loadData();
-  };
-
-  const handleDelete = async (goalId: string) => {
-    await deleteSavingsGoal(goalId);
-    await loadData();
-  };
-
-  const openGoalModal = (goal?: SavingsGoal) => {
-    setEditingGoal(goal);
-    setGoalModalOpen(true);
-  };
+  const {
+    loading, goals, accounts, stats,
+    pinWarning,
+    editingGoal,
+    selectedGoal,
+    openGoalModal, closeGoalModal, closeAssignModal,
+    handleCreateGoal, handleEditGoal,
+    handleAssignFunds: _assignFunds, handleSubmitFunds,
+    handleToggleComplete, handleTogglePin, handleDelete,
+  } = useAhorros();
 
   const {
     totalTarget, totalAccumulated, totalRemaining,
     completedCount, overallPct, canPin,
     activeGoals, completedGoals,
-  } = useMemo(() => {
-    let totalTarget = 0, totalAccumulated = 0, completedCount = 0, pinnedCount = 0;
-    const activeGoals: SavingsGoal[] = [], completedGoals: SavingsGoal[] = [];
-    for (const g of goals) {
-      totalTarget      += g.target ?? 0;
-      totalAccumulated += g.accumulated;
-      if (g.completed) { completedCount++; completedGoals.push(g); }
-      else activeGoals.push(g);
-      if (g.pinned) pinnedCount++;
-    }
-    return {
-      totalTarget,
-      totalAccumulated,
-      totalRemaining: totalTarget - totalAccumulated,
-      completedCount,
-      overallPct: totalTarget > 0 ? Math.round((totalAccumulated / totalTarget) * 100) : 0,
-      canPin:     pinnedCount < MAX_PINS,
-      activeGoals,
-      completedGoals,
-    };
-  }, [goals]);
+  } = stats;
+
+  const goalRoute   = useModalRoute("meta");
+  const assignRoute = useModalRoute("asignar");
+
+  const openGoal = useCallback((goal?: SavingsGoal) => {
+    openGoalModal(goal);
+    goalRoute.open(goal ? { id: goal.id } : undefined);
+  }, [openGoalModal, goalRoute]);
+
+  const closeGoal = useCallback(() => {
+    closeGoalModal();
+    goalRoute.close();
+  }, [closeGoalModal, goalRoute]);
+
+  const onGoalSubmit = useCallback(async (data: GoalInput) => {
+    await (editingGoal ? handleEditGoal(data) : handleCreateGoal(data));
+    closeGoal();
+  }, [editingGoal, handleEditGoal, handleCreateGoal, closeGoal]);
+
+  const handleAssignFunds = useCallback((goalId: string) => {
+    _assignFunds(goalId);
+    assignRoute.open({ id: goalId });
+  }, [_assignFunds, assignRoute]);
+
+  const closeAssign = useCallback(() => {
+    closeAssignModal();
+    assignRoute.close();
+  }, [closeAssignModal, assignRoute]);
+
+  const onAssignSubmit = useCallback(
+    async (goalId: string, accountId: string, amount: number) => {
+      await handleSubmitFunds(goalId, accountId, amount);
+      closeAssign();
+    },
+    [handleSubmitFunds, closeAssign],
+  );
 
   return (
     <div className="space-y-5">
-
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold text-zinc-100 tracking-tight">Ahorros</h1>
           <p className="text-xs text-zinc-500 mt-0.5">Objetivos de ahorro compartidos</p>
         </div>
         <button
-          onClick={() => openGoalModal()}
+          onClick={() => openGoal()}
           className="flex items-center gap-2 px-4 py-2 bg-lime-400 hover:bg-lime-300 text-zinc-950 text-xs font-semibold rounded-lg transition-colors"
         >
           <Icon name={iconsMap.add} size={13} />
@@ -151,7 +80,6 @@ export default function FinanzasAhorrosPage() {
         </button>
       </div>
 
-      {/* Stats */}
       {!loading && goals.length > 0 && (
         <div className="grid grid-cols-4 gap-px bg-zinc-800/40 rounded-xl overflow-hidden max-w-3xl">
           <div className="bg-zinc-900 px-5 py-4">
@@ -177,7 +105,6 @@ export default function FinanzasAhorrosPage() {
         </div>
       )}
 
-      {/* Goals */}
       {loading ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {[...Array(3)].map((_, i) => (
@@ -193,7 +120,7 @@ export default function FinanzasAhorrosPage() {
             <p className="text-sm font-medium text-zinc-400">Sin objetivos de ahorro</p>
             <p className="text-xs text-zinc-600 mt-0.5">Crea tu primera meta para empezar</p>
           </div>
-          <button onClick={() => openGoalModal()} className="text-xs text-lime-400 hover:text-lime-300 transition-colors mt-1">
+          <button onClick={() => openGoal()} className="text-xs text-lime-400 hover:text-lime-300 transition-colors mt-1">
             Crear primer objetivo →
           </button>
         </div>
@@ -211,7 +138,7 @@ export default function FinanzasAhorrosPage() {
                     goal={goal}
                     onAssignFunds={handleAssignFunds}
                     onToggleComplete={handleToggleComplete}
-                    onEdit={openGoalModal}
+                    onEdit={openGoal}
                     onDelete={handleDelete}
                     onTogglePin={handleTogglePin}
                     canPin={canPin || goal.pinned}
@@ -231,7 +158,7 @@ export default function FinanzasAhorrosPage() {
                     goal={goal}
                     onAssignFunds={handleAssignFunds}
                     onToggleComplete={handleToggleComplete}
-                    onEdit={openGoalModal}
+                    onEdit={openGoal}
                     onDelete={handleDelete}
                     onTogglePin={handleTogglePin}
                     canPin={canPin || goal.pinned}
@@ -244,27 +171,26 @@ export default function FinanzasAhorrosPage() {
       )}
 
       <AddGoalModal
-        isOpen={goalModalOpen}
-        onClose={() => { setGoalModalOpen(false); setEditingGoal(undefined); }}
-        onSubmit={editingGoal ? handleEditGoal : handleCreateGoal}
+        isOpen={goalRoute.isOpen}
+        onClose={closeGoal}
+        onSubmit={onGoalSubmit}
         editingGoal={editingGoal}
       />
 
-      {/* Pin limit toast */}
       {pinWarning && (
         <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 bg-zinc-800 border border-amber-400/30 rounded-xl px-4 py-3 shadow-2xl animate-in fade-in slide-in-from-bottom-2 duration-200">
           <Icon name="lucide:pin" size={15} className="text-amber-400 shrink-0" />
           <div>
             <p className="text-xs font-semibold text-zinc-100">Límite alcanzado</p>
-            <p className="text-[10px] text-zinc-500 mt-0.5">Máximo {MAX_PINS} objetivos fijados en el dashboard</p>
+            <p className="text-[10px] text-zinc-500 mt-0.5">Máximo 5 objetivos fijados en el dashboard</p>
           </div>
         </div>
       )}
 
       <AssignFundsModal
-        isOpen={assignModalOpen}
-        onClose={() => { setAssignModalOpen(false); setSelectedGoal(null); }}
-        onSubmit={handleSubmitFunds}
+        isOpen={assignRoute.isOpen}
+        onClose={closeAssign}
+        onSubmit={onAssignSubmit}
         goal={selectedGoal}
         accounts={accounts}
       />

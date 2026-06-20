@@ -9,7 +9,7 @@ import type { Transaction, Category, Account, Person } from "../../types";
 interface AddTransactionModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (transaction: Omit<Transaction, "id">) => void;
+  onSubmit: (transaction: Omit<Transaction, "id" | "household_id">) => void;
   accounts: Account[];
   categories: Category[];
   persons: Person[];
@@ -36,8 +36,8 @@ export function AddTransactionModal({
   const [category, setCategory]       = useState("");
   const [description, setDescription] = useState("");
   const [amount, setAmount]           = useState("");
-  const [note, setNote]               = useState("");
-  const [salary, setSalary]           = useState(false);
+  const [note,        setNote]        = useState("");
+  const [isRecurring, setIsRecurring] = useState(false);
 
   useEffect(() => {
     if (editingTransaction) {
@@ -50,7 +50,9 @@ export function AddTransactionModal({
       setAmount(editingTransaction.amount.toString());
       const n = editingTransaction.note || "";
       setNote(n.replace("[RECURRING_SALARY]", "").trim());
-      setSalary(n.includes("[RECURRING_SALARY]"));
+      setIsRecurring(
+        !!editingTransaction.is_recurring || n.includes("[RECURRING_SALARY]")
+      );
     } else {
       setDate(localDateString());
       setType("expense");
@@ -61,7 +63,7 @@ export function AddTransactionModal({
       setDescription("");
       setAmount("");
       setNote("");
-      setSalary(false);
+      setIsRecurring(false);
     }
   }, [editingTransaction, isOpen, persons]);
 
@@ -73,7 +75,6 @@ export function AddTransactionModal({
     const finalDesc = description.trim() || selectedCat?.name || (type === "income" ? "Ingreso" : "Gasto");
     const [y, mo, d] = date.split("-").map(Number);
     const dateObj = new Date(y, mo - 1, d, 12, 0, 0);
-    const finalNote = salary && type === "income" ? `[RECURRING_SALARY] ${note}`.trim() : note || null;
 
     onSubmit({
       user_id: "",
@@ -86,7 +87,8 @@ export function AddTransactionModal({
       description: finalDesc,
       payment_method: null,
       status: "completed",
-      note: finalNote,
+      note: note.trim() || null,
+      is_recurring: isRecurring || null,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     });
@@ -125,7 +127,7 @@ export function AddTransactionModal({
                 <button
                   key={t}
                   type="button"
-                  onClick={() => { setType(t); setCategory(""); if (t === "expense") setSalary(false); }}
+                  onClick={() => { setType(t); setCategory(""); }}
                   className={cn(
                     "flex-1 py-2 text-xs font-semibold rounded-md transition-colors",
                     type === t
@@ -141,31 +143,29 @@ export function AddTransactionModal({
             </div>
           </div>
 
-          {/* Salario recurrente */}
-          {type === "income" && (
-            <div
-              onClick={() => setSalary(!salary)}
-              className={cn(
-                "flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors",
-                salary
-                  ? "bg-lime-400/5 border-lime-400/20"
-                  : "bg-zinc-800/40 border-zinc-700/50 hover:border-zinc-600"
-              )}
-            >
-              <div className={cn(
-                "w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 transition-colors",
-                salary ? "bg-lime-400 border-lime-400" : "border-zinc-600"
-              )}>
-                {salary && <span className="w-2 h-2 bg-zinc-950 rounded-sm" />}
-              </div>
-              <div className="flex items-center gap-2">
-                <Icon name={iconsMap.repeat} size={13} className={salary ? "text-lime-400" : "text-zinc-500"} />
-                <span className={cn("text-xs font-medium", salary ? "text-lime-400" : "text-zinc-500")}>
-                  Salario / Nómina recurrente
-                </span>
-              </div>
+          {/* Recurrente */}
+          <div
+            onClick={() => setIsRecurring(!isRecurring)}
+            className={cn(
+              "flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors",
+              isRecurring
+                ? "bg-lime-400/5 border-lime-400/20"
+                : "bg-zinc-800/40 border-zinc-700/50 hover:border-zinc-600"
+            )}
+          >
+            <div className={cn(
+              "w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 transition-colors",
+              isRecurring ? "bg-lime-400 border-lime-400" : "border-zinc-600"
+            )}>
+              {isRecurring && <span className="w-2 h-2 bg-zinc-950 rounded-sm" />}
             </div>
-          )}
+            <div className="flex items-center gap-2">
+              <Icon name={iconsMap.repeat} size={13} className={isRecurring ? "text-lime-400" : "text-zinc-500"} />
+              <span className={cn("text-xs font-medium", isRecurring ? "text-lime-400" : "text-zinc-500")}>
+                Marcar como recurrente mensual
+              </span>
+            </div>
+          </div>
 
           <div>
             <label className={labelClass}>Fecha</label>

@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useCallback, useEffect, useMemo } from "react";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCallback, useMemo } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useHousehold } from "@/contexts";
 import { getActiveAccounts } from "@/features/finanzas/api/accounts";
 import { getMonthSummary, getYearlySummary } from "@/features/finanzas/api/transactions";
 import { getSavingsGoals } from "@/features/finanzas/api/goals";
+import { qk } from "@/lib/queryKeys";
 import type {
   FinanceStat,
   Account,
@@ -18,6 +20,15 @@ function pct(current: number, prev: number): number {
   return Math.round(((current - prev) / prev) * 100 * 10) / 10;
 }
 
+function getMonthKeys() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth() + 1;
+  const mon  = `${y}-${String(m).padStart(2, "0")}`;
+  const prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+  return { y, mon, prev };
+}
+
 export interface UseDashboardReturn {
   loading:     boolean;
   stats:       FinanceStat[];
@@ -29,65 +40,68 @@ export interface UseDashboardReturn {
 }
 
 export function useDashboard(): UseDashboardReturn {
-  const { user } = useAuth();
+  const { householdId } = useHousehold();
+  const queryClient = useQueryClient();
 
-  const [stats,      setStats]      = useState<FinanceStat[]>([]);
-  const [yearlyData, setYearlyData] = useState<MonthlyData[]>([]);
-  const [accounts,   setAccounts]   = useState<Account[]>([]);
-  const [rawGoals,   setRawGoals]   = useState<SavingsGoal[]>([]);
-  const [loading,    setLoading]    = useState(true);
+  const { y, mon, prev } = useMemo(() => getMonthKeys(), []);
 
-  const loadDashboard = useCallback(async () => {
-    if (!user) return;
-    setLoading(true);
-    try {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = now.getMonth() + 1;
-      const mon  = `${y}-${String(m).padStart(2, "0")}`;
-      const prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+  const { data: monthSummary, isPending: l1 } = useQuery({
+    queryKey: qk.monthSummary(householdId, mon),
+    queryFn:  () => getMonthSummary(mon),
+    enabled:  !!householdId,
+  });
 
-      const [monthSummary, prevSummary, goals, yearlyStats, accs] = await Promise.all([
-        getMonthSummary(user.id, mon),
-        getMonthSummary(user.id, prev),
-        getSavingsGoals(user.id),
-        getYearlySummary(user.id, y),
-        getActiveAccounts(user.id),
-      ]);
+  const { data: prevSummary, isPending: l2 } = useQuery({
+    queryKey: qk.monthSummary(householdId, prev),
+    queryFn:  () => getMonthSummary(prev),
+    enabled:  !!householdId,
+  });
 
-      const income  = monthSummary?.income  || 0;
-      const expense = monthSummary?.expense || 0;
-      const balance = accs.reduce((s, a) => s + a.current_balance, 0);
+  const { data: rawGoals, isPending: l3 } = useQuery({
+    queryKey: qk.goals(householdId),
+    queryFn:  () => getSavingsGoals(),
+    enabled:  !!householdId,
+    select:   (data) => data ?? [],
+  });
 
-      const incPct = pct(income,  prevSummary?.income  ?? 0);
-      const expPct = pct(expense, prevSummary?.expense ?? 0);
+  const { data: yearlyData = [], isPending: l4 } = useQuery({
+    queryKey: qk.yearlySummary(householdId, y),
+    queryFn:  () => getYearlySummary(y),
+    enabled:  !!householdId,
+    select:   (data) => (data ?? []) as MonthlyData[],
+  });
 
-      setStats([
-        { label: "Balance Total", value: balance, trend: "up",                  percentage: 0,                icon: "mdi:wallet",       color: "bg-lime-400/10 text-lime-400" },
-        { label: "Ingresos",      value: income,  trend: incPct >= 0 ? "up" : "down", percentage: Math.abs(incPct), icon: "mdi:trending-up",   color: "bg-lime-400/10 text-lime-400" },
-        { label: "Gastos",        value: expense, trend: expPct >= 0 ? "up" : "down", percentage: Math.abs(expPct), icon: "mdi:trending-down", color: "bg-red-400/10 text-red-400"  },
-      ]);
+  const { data: accounts = [], isPending: l5 } = useQuery({
+    queryKey: qk.accountsActive(householdId),
+    queryFn:  () => getActiveAccounts(),
+    enabled:  !!householdId,
+    select:   (data) => data ?? [],
+  });
 
-      setRawGoals(goals || []);
-      setYearlyData(yearlyStats || []);
-      setAccounts(accs);
-    } catch (err) {
-      console.error("[dashboard] loadDashboard failed:", err);
-    } finally {
-      setLoading(false);
-    }
-  }, [user]);
+  const loading = !householdId || l1 || l2 || l3 || l4 || l5;
 
-  useEffect(() => {
-    if (user) loadDashboard();
-    else setLoading(false);
-  }, [user, loadDashboard]);
+  const stats = useMemo<FinanceStat[]>(() => {
+    if (!monthSummary) return [];
+    const income  = monthSummary?.income  ?? 0;
+    const expense = monthSummary?.expense ?? 0;
+    const balance = accounts.reduce((s, a) => s + a.current_balance, 0);
+    const incPct  = pct(income,  prevSummary?.income  ?? 0);
+    const expPct  = pct(expense, prevSummary?.expense ?? 0);
+    return [
+      { label: "Balance Total", value: balance, trend: "up",                        percentage: 0,                icon: "mdi:wallet",       color: "bg-lime-400/10 text-lime-400" },
+      { label: "Ingresos",      value: income,  trend: incPct >= 0 ? "up" : "down", percentage: Math.abs(incPct), icon: "mdi:trending-up",   color: "bg-lime-400/10 text-lime-400" },
+      { label: "Gastos",        value: expense, trend: expPct >= 0 ? "up" : "down", percentage: Math.abs(expPct), icon: "mdi:trending-down", color: "bg-red-400/10 text-red-400"   },
+    ];
+  }, [monthSummary, prevSummary, accounts]);
 
-  const pinnedGoals = useMemo(() => rawGoals.filter((g) => g.pinned), [rawGoals]);
+  const pinnedGoals = useMemo(
+    () => (rawGoals ?? []).filter((g) => g.pinned),
+    [rawGoals],
+  );
 
   const goals = useMemo(
     () =>
-      rawGoals
+      (rawGoals ?? [])
         .filter((g) => !g.completed)
         .slice(0, 4)
         .map((g): GoalSummary => ({
@@ -103,7 +117,12 @@ export function useDashboard(): UseDashboardReturn {
     [rawGoals],
   );
 
-  const reload = useCallback(() => { void loadDashboard(); }, [loadDashboard]);
+  const reload = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: qk.monthSummary(householdId, mon) });
+    void queryClient.invalidateQueries({ queryKey: qk.goals(householdId) });
+    void queryClient.invalidateQueries({ queryKey: qk.yearlySummary(householdId, y) });
+    void queryClient.invalidateQueries({ queryKey: qk.accountsActive(householdId) });
+  }, [queryClient, householdId, mon, y]);
 
   return { loading, stats, yearlyData, accounts, pinnedGoals, goals, reload };
 }

@@ -13,8 +13,8 @@ export function FinanzasSidebarFooter({
 }: FinanzasSidebarFooterProps) {
   return (
     <div className={cn(
-      "flex items-center px-4 py-3 gap-3",
-      isCollapsed && "justify-center"
+      "flex items-center py-2.5 gap-3 transition-all duration-200",
+      isCollapsed ? "justify-center px-0" : "pl-6 pr-3"
     )}>
       <div className="w-7 h-7 rounded-full bg-lime-400/10 border border-lime-400/20 flex items-center justify-center shrink-0">
         <span className="text-[11px] font-bold text-lime-400">{avatar}</span>
