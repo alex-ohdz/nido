@@ -27,6 +27,13 @@ export default function Home() {
           href="/finanzas"
           color="text-emerald-600"
         />
+        <NavigationCard
+          title="Distribuidor"
+          description="Distribuye tu ingreso entre categorías y familiares"
+          icon={iconsMap.distribuidor}
+          href="/distribuidor"
+          color="text-blue-600"
+        />
       </div>
     </main>
   );
