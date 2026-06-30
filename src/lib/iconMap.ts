@@ -9,6 +9,9 @@ export const iconsMap = {
   calendar: "fa-solid:calendar-days",
   cinema: "fa-solid:film",
   finance: "lucide:wallet",
+  distribuidor: "lucide:split-square-horizontal",
+  family: "fa-solid:people-group",
+  percent: "lucide:percent",
 
   // finanzas
   savings: "lucide:piggy-bank",
