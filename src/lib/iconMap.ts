@@ -15,7 +15,7 @@ export const iconsMap = {
   income: "fa-solid:money-bill-wave",
   expense: "fa-solid:money-bill-trend-up", // o "fa-solid:money-bill-transfer"
   goal: "lucide:target",
-  budget: "lucide:wallet",
+  budget: "lucide:calculator",
   transfer: "lucide:swap-horizontal", // si prefieres FA: "fa-solid:right-left"
 
   // acciones comunes
