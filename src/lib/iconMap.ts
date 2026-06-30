@@ -35,6 +35,7 @@ export const iconsMap = {
 } as const;
 
 export type IconKey = keyof typeof iconsMap;
+export type IconName = (typeof iconsMap)[IconKey];
 
 // Getter tipado (evitas strings sueltas fuera de aquí)
 export const iconName = (key: IconKey) => iconsMap[key];
