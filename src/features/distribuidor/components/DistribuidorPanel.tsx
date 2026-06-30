@@ -1,29 +1,34 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/ui';
 import { iconsMap } from '@/lib';
 import { useDistribuidor } from '../hooks/useDistribuidor';
 import { PartidaRow } from './PartidaRow';
+import { FamiliarRow } from './FamiliarRow';
 import { DistribucionChart } from './DistribucionChart';
 
 export function DistribuidorPanel() {
   const { state, dispatch, sinAsignar, guardar } = useDistribuidor();
   const [nuevoFamiliar, setNuevoFamiliar] = useState('');
   const [guardadoOk, setGuardadoOk] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current); }, []);
 
   const categorias = state.partidas.filter(p => p.tipo === 'categoria');
   const familiaresPartidas = state.partidas.filter(p => p.tipo === 'familiar');
 
   const sinAsignarColor =
     sinAsignar < 0 ? 'text-red-600 bg-red-50' :
-    sinAsignar === 0 ? 'text-emerald-600 bg-emerald-50' :
+    Math.abs(sinAsignar) < 0.01 ? 'text-emerald-600 bg-emerald-50' :
     'text-amber-600 bg-amber-50';
 
   function handleGuardar() {
     guardar();
     setGuardadoOk(true);
-    setTimeout(() => setGuardadoOk(false), 2000);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setGuardadoOk(false), 2000);
   }
 
   function handleAddFamiliar() {
@@ -120,44 +125,14 @@ export function DistribuidorPanel() {
             {state.familiares.map(familiar => {
               const partida = familiaresPartidas.find(p => p.familiarId === familiar.id);
               if (!partida) return null;
-              const displayValue = state.modoInput === 'monto'
-                ? partida.monto.toFixed(2)
-                : partida.porcentaje.toFixed(2);
               return (
-                <div key={familiar.id} className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="flex-1 min-w-0 text-sm font-medium text-slate-700 truncate">
-                      {familiar.nombre}
-                    </span>
-                    <div className="relative w-28">
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={displayValue}
-                        onChange={e => dispatch({
-                          type: 'UPDATE_PARTIDA_VALOR',
-                          id: partida.id,
-                          valor: parseFloat(e.target.value) || 0,
-                        })}
-                        className="w-full rounded-lg border border-slate-200 px-3 py-2 pr-7 text-sm text-right focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                      <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none">
-                        {state.modoInput === 'monto' ? '€' : '%'}
-                      </span>
-                    </div>
-                    <button
-                      onClick={() => dispatch({ type: 'REMOVE_FAMILIAR', id: familiar.id })}
-                      className="shrink-0 p-1.5 text-slate-400 hover:text-red-500 transition-colors"
-                      aria-label="Eliminar familiar"
-                    >
-                      <Icon name={iconsMap.delete} size={14} />
-                    </button>
-                  </div>
-                  <p className="text-xs text-slate-400 pl-0.5">
-                    Saldo acumulado: <span className="font-medium text-slate-600">€ {familiar.saldoAcumulado.toFixed(2)}</span>
-                  </p>
-                </div>
+                <FamiliarRow
+                  key={familiar.id}
+                  familiar={familiar}
+                  partida={partida}
+                  modoInput={state.modoInput}
+                  dispatch={dispatch}
+                />
               );
             })}
             {/* Add familiar input */}

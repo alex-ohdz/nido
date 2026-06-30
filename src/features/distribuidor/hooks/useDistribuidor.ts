@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useReducer } from 'react';
+import { useCallback, useEffect, useReducer, useRef } from 'react';
 import type { DistribuidorAction, DistribuidorState, Familiar, Partida } from '../types';
 import { loadState, saveState } from '../lib/storage';
 
@@ -98,7 +98,9 @@ function reducer(state: DistribuidorState, action: DistribuidorAction): Distribu
         const partida = state.partidas.find(p => p.familiarId === f.id);
         return partida ? { ...f, saldoAcumulado: f.saldoAcumulado + partida.monto } : f;
       });
-      return { ...state, familiares };
+      // Reset amounts so the same distribution can't be accidentally saved twice
+      const partidas = state.partidas.map(p => ({ ...p, monto: 0, porcentaje: 0 }));
+      return { ...state, familiares, partidas };
     }
 
     default:
@@ -108,6 +110,9 @@ function reducer(state: DistribuidorState, action: DistribuidorAction): Distribu
 
 export function useDistribuidor() {
   const [state, dispatch] = useReducer(reducer, DEFAULT_STATE);
+  // Skip the save effect on the very first render to avoid overwriting persisted
+  // data with DEFAULT_STATE before the load effect has a chance to restore it.
+  const isInitialRender = useRef(true);
 
   useEffect(() => {
     const saved = loadState();
@@ -115,6 +120,10 @@ export function useDistribuidor() {
   }, []);
 
   useEffect(() => {
+    if (isInitialRender.current) {
+      isInitialRender.current = false;
+      return;
+    }
     saveState(state);
   }, [state]);
 

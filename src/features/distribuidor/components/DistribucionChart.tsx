@@ -32,16 +32,18 @@ export function DistribucionChart({ state, sinAsignar }: Props) {
     );
   }
 
+  // Assign color by index in the full partidas array so colors stay stable when
+  // a partida's monto changes between 0 and non-zero.
   const data = [
     ...state.partidas
-      .filter(p => p.monto > 0)
       .map((p, i) => ({
         name: p.tipo === 'familiar'
           ? (state.familiares.find(f => f.id === p.familiarId)?.nombre ?? p.nombre)
           : p.nombre,
         value: p.monto,
         color: COLORS[i % COLORS.length],
-      })),
+      }))
+      .filter(entry => entry.value > 0),
     ...(sinAsignar > 0 ? [{ name: 'Sin asignar', value: sinAsignar, color: '#e2e8f0' }] : []),
   ];
 
