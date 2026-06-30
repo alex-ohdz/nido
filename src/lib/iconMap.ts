@@ -19,6 +19,7 @@ export const iconsMap = {
   transfer: "lucide:swap-horizontal", // si prefieres FA: "fa-solid:right-left"
 
   // acciones comunes
+  refresh: "lucide:rotate-cw",
   add: "lucide:plus",
   edit: "lucide:pencil",
   delete: "fa-solid:trash-can",

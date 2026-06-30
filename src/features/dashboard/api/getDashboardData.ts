@@ -1,5 +1,6 @@
 import { cache } from 'react';
 
+import { iconsMap } from '@/lib';
 import type { DashboardData } from '../types';
 
 export const DASHBOARD_CACHE_TAG = 'dashboard';
@@ -13,10 +14,10 @@ export const getDashboardData = cache(async (): Promise<DashboardData> => {
 
   return {
     cards: [
-      { title: 'Ingresos', value: '€ 2.500', icon: 'income' },
-      { title: 'Gastos', value: '€ 1.300', icon: 'expense' },
-      { title: 'Ahorro', value: '€ 1.200', icon: 'savings' },
-      { title: 'Objetivos', value: '3 activos', icon: 'goal' },
+      { title: 'Ingresos', value: '€ 2.500', icon: iconsMap.income },
+      { title: 'Gastos', value: '€ 1.300', icon: iconsMap.expense },
+      { title: 'Ahorro', value: '€ 1.200', icon: iconsMap.savings },
+      { title: 'Objetivos', value: '3 activos', icon: iconsMap.goal },
     ],
   };
 });
