@@ -1,3 +1,3 @@
-export { Card } from './components';
+export { Card, CardGrid, RefreshButton } from './components';
 export type { DashboardCard, DashboardData } from './types';
-export { getDashboardData } from './api';
+export { getDashboardData, revalidateDashboard } from './api';
