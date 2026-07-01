@@ -29,5 +29,4 @@ export type DistribuidorAction =
   | { type: 'UPDATE_PARTIDA_VALOR'; id: string; valor: number }
   | { type: 'ADD_FAMILIAR'; nombre: string }
   | { type: 'REMOVE_FAMILIAR'; id: string }
-  | { type: 'GUARDAR' }
-  | { type: 'LOAD'; payload: DistribuidorState };
+  | { type: 'GUARDAR' };
