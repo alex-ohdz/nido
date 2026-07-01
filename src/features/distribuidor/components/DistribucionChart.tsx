@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import type { DistribuidorState } from '../types';
 
@@ -14,9 +14,10 @@ interface Props {
   sinAsignar: number;
 }
 
+const subscribe = () => () => {};
+
 export function DistribucionChart({ state, sinAsignar }: Props) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
+  const mounted = useSyncExternalStore(subscribe, () => true, () => false);
 
   if (!mounted) {
     return <div className="h-64 rounded-xl bg-slate-50 animate-pulse" />;
