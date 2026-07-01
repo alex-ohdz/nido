@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useReducer } from 'react';
 import type { DistribuidorAction, DistribuidorState, Familiar, Partida } from '../types';
 import { loadState, saveState } from '../lib/storage';
 
@@ -20,11 +20,13 @@ function recalcMonto(p: Partida, montoTotal: number): Partida {
 
 function reducer(state: DistribuidorState, action: DistribuidorAction): DistribuidorState {
   switch (action.type) {
-    case 'LOAD':
-      return action.payload;
-
     case 'SET_MONTO_TOTAL': {
-      const partidas = state.partidas.map(p => recalcMonto(p, action.monto));
+      const partidas = state.modoInput === 'monto'
+        ? state.partidas.map(p => ({
+            ...p,
+            porcentaje: action.monto > 0 ? (p.monto / action.monto) * 100 : 0,
+          }))
+        : state.partidas.map(p => recalcMonto(p, action.monto));
       return { ...state, montoTotal: action.monto, partidas };
     }
 
@@ -98,9 +100,8 @@ function reducer(state: DistribuidorState, action: DistribuidorAction): Distribu
         const partida = state.partidas.find(p => p.familiarId === f.id);
         return partida ? { ...f, saldoAcumulado: f.saldoAcumulado + partida.monto } : f;
       });
-      // Reset amounts so the same distribution can't be accidentally saved twice
       const partidas = state.partidas.map(p => ({ ...p, monto: 0, porcentaje: 0 }));
-      return { ...state, familiares, partidas };
+      return { ...state, montoTotal: 0, familiares, partidas };
     }
 
     default:
@@ -109,21 +110,9 @@ function reducer(state: DistribuidorState, action: DistribuidorAction): Distribu
 }
 
 export function useDistribuidor() {
-  const [state, dispatch] = useReducer(reducer, DEFAULT_STATE);
-  // Skip the save effect on the very first render to avoid overwriting persisted
-  // data with DEFAULT_STATE before the load effect has a chance to restore it.
-  const isInitialRender = useRef(true);
+  const [state, dispatch] = useReducer(reducer, undefined, () => loadState() ?? DEFAULT_STATE);
 
   useEffect(() => {
-    const saved = loadState();
-    if (saved) dispatch({ type: 'LOAD', payload: saved });
-  }, []);
-
-  useEffect(() => {
-    if (isInitialRender.current) {
-      isInitialRender.current = false;
-      return;
-    }
     saveState(state);
   }, [state]);
 

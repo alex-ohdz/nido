@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Icon } from '@/components/ui';
 import { iconsMap } from '@/lib';
 import type { DistribuidorAction, Familiar, Partida } from '../types';
@@ -18,6 +18,10 @@ export function FamiliarRow({ familiar, partida, modoInput, dispatch }: Familiar
   const [isFocused, setIsFocused] = useState(false);
 
   const displayValue = isFocused ? localValue : committedValue.toFixed(2);
+
+  useEffect(() => {
+    if (isFocused) setLocalValue(committedValue.toFixed(2));
+  }, [modoInput]); // reset local edit when mode changes mid-focus
 
   function handleFocus() {
     setIsFocused(true);

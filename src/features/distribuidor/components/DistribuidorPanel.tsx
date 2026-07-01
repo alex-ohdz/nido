@@ -13,6 +13,8 @@ export function DistribuidorPanel() {
   const [nuevoFamiliar, setNuevoFamiliar] = useState('');
   const [guardadoOk, setGuardadoOk] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [localMonto, setLocalMonto] = useState('');
+  const [isMontoFocused, setIsMontoFocused] = useState(false);
 
   useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current); }, []);
 
@@ -50,8 +52,10 @@ export function DistribuidorPanel() {
               type="number"
               min="0"
               step="0.01"
-              value={state.montoTotal || ''}
-              onChange={e => dispatch({ type: 'SET_MONTO_TOTAL', monto: parseFloat(e.target.value) || 0 })}
+              value={isMontoFocused ? localMonto : (state.montoTotal || '')}
+              onFocus={() => { setIsMontoFocused(true); setLocalMonto(state.montoTotal ? state.montoTotal.toFixed(2) : ''); }}
+              onChange={e => setLocalMonto(e.target.value)}
+              onBlur={() => { setIsMontoFocused(false); const v = parseFloat(localMonto); dispatch({ type: 'SET_MONTO_TOTAL', monto: isNaN(v) || v < 0 ? 0 : v }); }}
               placeholder="0.00"
               className="w-full rounded-lg border border-slate-200 pl-7 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
