@@ -9,16 +9,20 @@ export const iconsMap = {
   calendar: "fa-solid:calendar-days",
   cinema: "fa-solid:film",
   finance: "lucide:wallet",
+  distribuidor: "lucide:split-square-horizontal",
+  family: "fa-solid:people-group",
+  percent: "lucide:percent",
 
   // finanzas
   savings: "lucide:piggy-bank",
   income: "fa-solid:money-bill-wave",
   expense: "fa-solid:money-bill-trend-up", // o "fa-solid:money-bill-transfer"
   goal: "lucide:target",
-  budget: "lucide:wallet",
+  budget: "lucide:calculator",
   transfer: "lucide:swap-horizontal", // si prefieres FA: "fa-solid:right-left"
 
   // acciones comunes
+  refresh: "lucide:rotate-cw",
   add: "lucide:plus",
   edit: "lucide:pencil",
   delete: "fa-solid:trash-can",
@@ -34,6 +38,7 @@ export const iconsMap = {
 } as const;
 
 export type IconKey = keyof typeof iconsMap;
+export type IconName = (typeof iconsMap)[IconKey];
 
 // Getter tipado (evitas strings sueltas fuera de aquí)
 export const iconName = (key: IconKey) => iconsMap[key];
