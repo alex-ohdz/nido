@@ -1,28 +1,47 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/ui';
 import { iconsMap } from '@/lib';
 import { useDistribuidor } from '../hooks/useDistribuidor';
+import { useNumberInput } from '../hooks/useNumberInput';
 import { PartidaRow } from './PartidaRow';
 import { FamiliarRow } from './FamiliarRow';
 import { DistribucionChart } from './DistribucionChart';
+import type { FamiliarId, PartidaFamiliar } from '../types';
 
-export function DistribuidorPanel() {
+export const DistribuidorPanel = memo(function DistribuidorPanel() {
   const { state, dispatch, sinAsignar, guardar } = useDistribuidor();
   const [nuevoFamiliar, setNuevoFamiliar] = useState('');
   const [guardadoOk, setGuardadoOk] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [localMonto, setLocalMonto] = useState('');
-  const [isMontoFocused, setIsMontoFocused] = useState(false);
+  const {
+    displayValue: montoDisplay,
+    onChange: onMontoChange,
+    handleFocus: onMontoFocus,
+    handleBlur: onMontoBlur,
+  } = useNumberInput(state.montoTotal, v => dispatch({ type: 'SET_MONTO_TOTAL', monto: v }));
 
   useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current); }, []);
 
-  const categorias = state.partidas.filter(p => p.tipo === 'categoria');
-  const familiaresPartidas = state.partidas.filter(p => p.tipo === 'familiar');
+  const categorias = useMemo(
+    () => state.partidas.filter(p => p.tipo === 'categoria'),
+    [state.partidas]
+  );
+
+  const familiaresPartidas = useMemo(
+    () => {
+      const map = new Map<FamiliarId, PartidaFamiliar>();
+      for (const p of state.partidas) {
+        if (p.tipo === 'familiar') map.set(p.familiarId, p);
+      }
+      return map;
+    },
+    [state.partidas]
+  );
 
   const sinAsignarColor =
-    sinAsignar < 0 ? 'text-red-600 bg-red-50' :
+    sinAsignar < -0.01 ? 'text-red-600 bg-red-50' :
     Math.abs(sinAsignar) < 0.01 ? 'text-emerald-600 bg-emerald-50' :
     'text-amber-600 bg-amber-50';
 
@@ -52,10 +71,10 @@ export function DistribuidorPanel() {
               type="number"
               min="0"
               step="0.01"
-              value={isMontoFocused ? localMonto : (state.montoTotal || '')}
-              onFocus={() => { setIsMontoFocused(true); setLocalMonto(state.montoTotal ? state.montoTotal.toFixed(2) : ''); }}
-              onChange={e => setLocalMonto(e.target.value)}
-              onBlur={() => { setIsMontoFocused(false); const v = parseFloat(localMonto); dispatch({ type: 'SET_MONTO_TOTAL', monto: isNaN(v) || v < 0 ? 0 : v }); }}
+              value={montoDisplay}
+              onFocus={onMontoFocus}
+              onChange={onMontoChange}
+              onBlur={onMontoBlur}
               placeholder="0.00"
               className="w-full rounded-lg border border-slate-200 pl-7 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
@@ -127,7 +146,7 @@ export function DistribuidorPanel() {
               <p className="text-sm text-slate-400 text-center py-2">Sin familiares añadidos</p>
             )}
             {state.familiares.map(familiar => {
-              const partida = familiaresPartidas.find(p => p.familiarId === familiar.id);
+              const partida = familiaresPartidas.get(familiar.id);
               if (!partida) return null;
               return (
                 <FamiliarRow
@@ -147,6 +166,7 @@ export function DistribuidorPanel() {
                 onChange={e => setNuevoFamiliar(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && handleAddFamiliar()}
                 placeholder="Nombre del familiar"
+                maxLength={50}
                 className="flex-1 min-w-0 rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
               <button
@@ -183,4 +203,4 @@ export function DistribuidorPanel() {
       </div>
     </div>
   );
-}
+});
