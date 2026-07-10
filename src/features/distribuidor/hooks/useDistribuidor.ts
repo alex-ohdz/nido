@@ -122,7 +122,9 @@ export function useDistribuidor() {
   const [state, dispatch] = useReducer(reducer, undefined, () => loadState() ?? DEFAULT_STATE);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stateRef = useRef(state);
-  stateRef.current = state;
+  useEffect(() => {
+    stateRef.current = state;
+  });
 
   useEffect(() => {
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
