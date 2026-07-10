@@ -7,6 +7,7 @@ import { useDistribuidor } from '../hooks/useDistribuidor';
 import { PartidaRow } from './PartidaRow';
 import { FamiliarRow } from './FamiliarRow';
 import { DistribucionChart } from './DistribucionChart';
+import type { FamiliarId, PartidaFamiliar } from '../types';
 
 export const DistribuidorPanel = memo(function DistribuidorPanel() {
   const { state, dispatch, sinAsignar, guardar } = useDistribuidor();
@@ -25,9 +26,9 @@ export const DistribuidorPanel = memo(function DistribuidorPanel() {
 
   const familiaresPartidas = useMemo(
     () => {
-      const map = new Map<string, typeof state.partidas[0]>();
+      const map = new Map<FamiliarId, PartidaFamiliar>();
       for (const p of state.partidas) {
-        if (p.tipo === 'familiar' && p.familiarId) map.set(p.familiarId, p);
+        if (p.tipo === 'familiar') map.set(p.familiarId, p);
       }
       return map;
     },

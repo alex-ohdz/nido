@@ -2,12 +2,13 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import { PartidaRow } from './PartidaRow';
+import { toPartidaId } from '../lib/storage';
 
 vi.mock('@/components/ui', () => ({ Icon: () => null }));
 vi.mock('@/lib', () => ({ iconsMap: { delete: 'delete' } }));
 
 const partida = {
-  id: 'p1',
+  id: toPartidaId('p1'),
   nombre: 'Ahorro',
   monto: 200,
   porcentaje: 20,
