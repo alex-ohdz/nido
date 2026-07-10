@@ -1,13 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { reducer } from './useDistribuidor';
+import { toFamiliarId, toPartidaId } from '../lib/storage';
 import type { DistribuidorState } from '../types';
 
 const base: DistribuidorState = {
   montoTotal: 1000,
   modoInput: 'monto',
   partidas: [
-    { id: 'p1', nombre: 'Ahorro', monto: 200, porcentaje: 20, tipo: 'categoria' },
-    { id: 'p2', nombre: 'Gastos', monto: 300, porcentaje: 30, tipo: 'categoria' },
+    { id: toPartidaId('p1'), nombre: 'Ahorro', monto: 200, porcentaje: 20, tipo: 'categoria' },
+    { id: toPartidaId('p2'), nombre: 'Gastos', monto: 300, porcentaje: 30, tipo: 'categoria' },
   ],
   familiares: [],
 };
@@ -36,20 +37,20 @@ describe('reducer › SET_MONTO_TOTAL', () => {
 
 describe('reducer › UPDATE_PARTIDA_VALOR', () => {
   it('en modo monto actualiza monto y deriva porcentaje', () => {
-    const next = reducer(base, { type: 'UPDATE_PARTIDA_VALOR', id: 'p1', valor: 500 });
+    const next = reducer(base, { type: 'UPDATE_PARTIDA_VALOR', id: toPartidaId('p1'), valor: 500 });
     expect(next.partidas[0].monto).toBe(500);
     expect(next.partidas[0].porcentaje).toBe(50); // 500/1000*100
   });
 
   it('en modo porcentaje actualiza porcentaje y deriva monto', () => {
     const state: DistribuidorState = { ...base, modoInput: 'porcentaje' };
-    const next = reducer(state, { type: 'UPDATE_PARTIDA_VALOR', id: 'p1', valor: 40 });
+    const next = reducer(state, { type: 'UPDATE_PARTIDA_VALOR', id: toPartidaId('p1'), valor: 40 });
     expect(next.partidas[0].porcentaje).toBe(40);
     expect(next.partidas[0].monto).toBe(400); // 40%*1000
   });
 
   it('no modifica otras partidas', () => {
-    const next = reducer(base, { type: 'UPDATE_PARTIDA_VALOR', id: 'p1', valor: 500 });
+    const next = reducer(base, { type: 'UPDATE_PARTIDA_VALOR', id: toPartidaId('p1'), valor: 500 });
     expect(next.partidas[1]).toStrictEqual(base.partidas[1]);
   });
 });
@@ -61,7 +62,7 @@ describe('reducer › ADD_FAMILIAR / REMOVE_FAMILIAR', () => {
     expect(next.familiares[0].nombre).toBe('Ana');
     expect(next.familiares[0].saldoAcumulado).toBe(0);
     const partida = next.partidas.find(p => p.tipo === 'familiar');
-    expect(partida?.familiarId).toBe(next.familiares[0].id);
+    expect(partida?.tipo === 'familiar' && partida.familiarId).toBe(next.familiares[0].id);
   });
 
   it('REMOVE_FAMILIAR elimina familiar y su partida', () => {
@@ -77,8 +78,9 @@ describe('reducer › GUARDAR', () => {
   it('acumula monto en saldoAcumulado del familiar', () => {
     let state = reducer(base, { type: 'ADD_FAMILIAR', nombre: 'Ana' });
     const familiarId = state.familiares[0].id;
-    const partidaId = state.partidas.find(p => p.familiarId === familiarId)!.id;
-    state = reducer(state, { type: 'UPDATE_PARTIDA_VALOR', id: partidaId, valor: 150 });
+    const partida = state.partidas.find(p => p.tipo === 'familiar' && p.familiarId === familiarId);
+    if (!partida) throw new Error('partida not found');
+    state = reducer(state, { type: 'UPDATE_PARTIDA_VALOR', id: partida.id, valor: 150 });
     const saved = reducer(state, { type: 'GUARDAR' });
     expect(saved.familiares[0].saldoAcumulado).toBe(150);
   });
@@ -92,7 +94,9 @@ describe('reducer › GUARDAR', () => {
   it('acumula saldoAcumulado en llamadas sucesivas', () => {
     let state = reducer(base, { type: 'ADD_FAMILIAR', nombre: 'Ana' });
     const familiarId = state.familiares[0].id;
-    const partidaId = state.partidas.find(p => p.familiarId === familiarId)!.id;
+    const partidaId = state.partidas.find(
+      p => p.tipo === 'familiar' && p.familiarId === familiarId
+    )!.id;
 
     state = reducer(state, { type: 'SET_MONTO_TOTAL', monto: 1000 });
     state = reducer(state, { type: 'UPDATE_PARTIDA_VALOR', id: partidaId, valor: 100 });

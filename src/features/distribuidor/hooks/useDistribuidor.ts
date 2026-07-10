@@ -1,22 +1,26 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
-import type { DistribuidorAction, DistribuidorState, Familiar, Partida } from '../types';
+import type {
+  DistribuidorAction,
+  DistribuidorState,
+  Familiar,
+  FamiliarId,
+  PartidaCategoria,
+  PartidaFamiliar,
+  PartidaId,
+} from '../types';
 import { loadState, saveState } from '../lib/storage';
 
 const DEFAULT_STATE: DistribuidorState = {
   montoTotal: 0,
   modoInput: 'monto',
   partidas: [
-    { id: '1', nombre: 'Ahorro', monto: 0, porcentaje: 0, tipo: 'categoria' },
-    { id: '2', nombre: 'Gastos fijos', monto: 0, porcentaje: 0, tipo: 'categoria' },
+    { id: '1' as PartidaId, nombre: 'Ahorro', monto: 0, porcentaje: 0, tipo: 'categoria' },
+    { id: '2' as PartidaId, nombre: 'Gastos fijos', monto: 0, porcentaje: 0, tipo: 'categoria' },
   ],
   familiares: [],
 };
-
-function recalcMonto(p: Partida, montoTotal: number): Partida {
-  return { ...p, monto: (p.porcentaje / 100) * montoTotal };
-}
 
 export function reducer(state: DistribuidorState, action: DistribuidorAction): DistribuidorState {
   switch (action.type) {
@@ -26,21 +30,23 @@ export function reducer(state: DistribuidorState, action: DistribuidorAction): D
             ...p,
             porcentaje: action.monto > 0 ? (p.monto / action.monto) * 100 : 0,
           }))
-        : state.partidas.map(p => recalcMonto(p, action.monto));
+        : state.partidas.map(p => ({ ...p, monto: (p.porcentaje / 100) * action.monto }));
       return { ...state, montoTotal: action.monto, partidas };
     }
 
     case 'SET_MODO':
       return { ...state, modoInput: action.modo };
 
-    case 'ADD_PARTIDA':
-      return {
-        ...state,
-        partidas: [
-          ...state.partidas,
-          { id: crypto.randomUUID(), nombre: 'Nueva categoría', monto: 0, porcentaje: 0, tipo: 'categoria' },
-        ],
+    case 'ADD_PARTIDA': {
+      const partida: PartidaCategoria = {
+        id: crypto.randomUUID() as PartidaId,
+        nombre: 'Nueva categoría',
+        monto: 0,
+        porcentaje: 0,
+        tipo: 'categoria',
       };
+      return { ...state, partidas: [...state.partidas, partida] };
+    }
 
     case 'REMOVE_PARTIDA':
       return { ...state, partidas: state.partidas.filter(p => p.id !== action.id) };
@@ -68,18 +74,15 @@ export function reducer(state: DistribuidorState, action: DistribuidorAction): D
     }
 
     case 'ADD_FAMILIAR': {
-      const familiar: Familiar = {
-        id: crypto.randomUUID(),
-        nombre: action.nombre,
-        saldoAcumulado: 0,
-      };
-      const partida: Partida = {
-        id: crypto.randomUUID(),
+      const familiarId = crypto.randomUUID() as FamiliarId;
+      const familiar: Familiar = { id: familiarId, nombre: action.nombre, saldoAcumulado: 0 };
+      const partida: PartidaFamiliar = {
+        id: crypto.randomUUID() as PartidaId,
         nombre: action.nombre,
         monto: 0,
         porcentaje: 0,
         tipo: 'familiar',
-        familiarId: familiar.id,
+        familiarId,
       };
       return {
         ...state,
@@ -92,13 +95,15 @@ export function reducer(state: DistribuidorState, action: DistribuidorAction): D
       return {
         ...state,
         familiares: state.familiares.filter(f => f.id !== action.id),
-        partidas: state.partidas.filter(p => p.familiarId !== action.id),
+        partidas: state.partidas.filter(
+          p => p.tipo !== 'familiar' || p.familiarId !== action.id
+        ),
       };
 
     case 'GUARDAR': {
-      const montoByFamiliarId = new Map<string, number>();
+      const montoByFamiliarId = new Map<FamiliarId, number>();
       for (const p of state.partidas) {
-        if (p.familiarId) montoByFamiliarId.set(p.familiarId, p.monto);
+        if (p.tipo === 'familiar') montoByFamiliarId.set(p.familiarId, p.monto);
       }
       const familiares = state.familiares.map(f => {
         const monto = montoByFamiliarId.get(f.id);
@@ -130,9 +135,7 @@ export function useDistribuidor() {
     [state.montoTotal, state.partidas]
   );
 
-  const guardar = useCallback(() => {
-    dispatch({ type: 'GUARDAR' });
-  }, []);
+  const guardar = useCallback(() => dispatch({ type: 'GUARDAR' }), []);
 
   return { state, dispatch, sinAsignar, guardar };
 }

@@ -1,15 +1,15 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { loadState, saveState } from './storage';
+import { loadState, saveState, toFamiliarId, toPartidaId } from './storage';
 import type { DistribuidorState } from '../types';
 
 const validState: DistribuidorState = {
   montoTotal: 500,
   modoInput: 'monto',
   partidas: [
-    { id: 'p1', nombre: 'Ahorro', monto: 100, porcentaje: 20, tipo: 'categoria' },
+    { id: toPartidaId('p1'), nombre: 'Ahorro', monto: 100, porcentaje: 20, tipo: 'categoria' },
   ],
   familiares: [
-    { id: 'f1', nombre: 'Ana', saldoAcumulado: 50 },
+    { id: toFamiliarId('f1'), nombre: 'Ana', saldoAcumulado: 50 },
   ],
 };
 

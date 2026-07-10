@@ -1,8 +1,9 @@
 'use client';
 
-import { memo, useState } from 'react';
+import { memo } from 'react';
 import { Icon } from '@/components/ui';
 import { iconsMap } from '@/lib';
+import { usePartidaInput } from '../hooks/usePartidaInput';
 import type { DistribuidorAction, Familiar, Partida } from '../types';
 
 interface FamiliarRowProps {
@@ -13,28 +14,11 @@ interface FamiliarRowProps {
 }
 
 export const FamiliarRow = memo(function FamiliarRow({ familiar, partida, modoInput, dispatch }: FamiliarRowProps) {
-  const committedValue = modoInput === 'monto' ? partida.monto : partida.porcentaje;
-  const [localValue, setLocalValue] = useState('');
-  const [isFocused, setIsFocused] = useState(false);
-
-  const displayValue = isFocused ? localValue : committedValue.toFixed(2);
-
-  const [prevModo, setPrevModo] = useState(modoInput);
-  if (prevModo !== modoInput) {
-    setPrevModo(modoInput);
-    if (isFocused) setLocalValue(committedValue.toFixed(2));
-  }
-
-  function handleFocus() {
-    setIsFocused(true);
-    setLocalValue(committedValue.toFixed(2));
-  }
-
-  function handleBlur() {
-    setIsFocused(false);
-    const parsed = parseFloat(localValue);
-    dispatch({ type: 'UPDATE_PARTIDA_VALOR', id: partida.id, valor: Number.isFinite(parsed) && parsed >= 0 ? parsed : 0 });
-  }
+  const { displayValue, setLocalValue, handleFocus, handleBlur } = usePartidaInput({
+    partida,
+    modoInput,
+    dispatch,
+  });
 
   return (
     <div className="space-y-1">

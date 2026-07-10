@@ -1,17 +1,29 @@
+export type FamiliarId = string & { readonly __brand: 'FamiliarId' };
+export type PartidaId  = string & { readonly __brand: 'PartidaId' };
+
 export interface Familiar {
-  id: string;
+  id: FamiliarId;
   nombre: string;
   saldoAcumulado: number;
 }
 
-export interface Partida {
-  id: string;
+interface PartidaBase {
+  id: PartidaId;
   nombre: string;
   monto: number;
   porcentaje: number;
-  tipo: 'categoria' | 'familiar';
-  familiarId?: string;
 }
+
+export interface PartidaCategoria extends PartidaBase {
+  tipo: 'categoria';
+}
+
+export interface PartidaFamiliar extends PartidaBase {
+  tipo: 'familiar';
+  familiarId: FamiliarId;
+}
+
+export type Partida = PartidaCategoria | PartidaFamiliar;
 
 export interface DistribuidorState {
   montoTotal: number;
@@ -24,9 +36,9 @@ export type DistribuidorAction =
   | { type: 'SET_MONTO_TOTAL'; monto: number }
   | { type: 'SET_MODO'; modo: 'porcentaje' | 'monto' }
   | { type: 'ADD_PARTIDA' }
-  | { type: 'REMOVE_PARTIDA'; id: string }
-  | { type: 'UPDATE_PARTIDA_NOMBRE'; id: string; nombre: string }
-  | { type: 'UPDATE_PARTIDA_VALOR'; id: string; valor: number }
+  | { type: 'REMOVE_PARTIDA'; id: PartidaId }
+  | { type: 'UPDATE_PARTIDA_NOMBRE'; id: PartidaId; nombre: string }
+  | { type: 'UPDATE_PARTIDA_VALOR'; id: PartidaId; valor: number }
   | { type: 'ADD_FAMILIAR'; nombre: string }
-  | { type: 'REMOVE_FAMILIAR'; id: string }
+  | { type: 'REMOVE_FAMILIAR'; id: FamiliarId }
   | { type: 'GUARDAR' };

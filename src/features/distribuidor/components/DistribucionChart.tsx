@@ -32,17 +32,13 @@ export function DistribucionChart({ state, sinAsignar }: Props) {
   }
 
   const totalAsignado = state.partidas.reduce((s, p) => s + p.monto, 0);
-
   const familiarMap = new Map(state.familiares.map(f => [f.id, f.nombre]));
 
-  // Assign color by index in the full partidas array so colors stay stable when
-  // a partida's monto changes between 0 and non-zero.
+  // Color assigned by index so it stays stable when a partida's monto changes.
   const data = [
     ...state.partidas
       .map((p, i) => ({
-        name: p.tipo === 'familiar'
-          ? (familiarMap.get(p.familiarId ?? '') ?? p.nombre)
-          : p.nombre,
+        name: p.tipo === 'familiar' ? (familiarMap.get(p.familiarId) ?? p.nombre) : p.nombre,
         value: p.monto,
         color: COLORS[i % COLORS.length],
       }))
