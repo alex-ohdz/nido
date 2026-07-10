@@ -415,7 +415,7 @@ export default function FinanzasConfiguracionPage() {
         <div className="px-5 py-3">
           {devices.length === 0 ? (
             <p className="text-xs text-zinc-600 py-2">
-              Ninguno todavía. Marca "Confiar en este dispositivo" al iniciar sesión con 2FA.
+              Ninguno todavía. Marca &quot;Confiar en este dispositivo&quot; al iniciar sesión con 2FA.
             </p>
           ) : (
             <ul className="divide-y divide-zinc-800/40">

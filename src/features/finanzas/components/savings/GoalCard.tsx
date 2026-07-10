@@ -200,7 +200,7 @@ export function GoalCard({
             </div>
             <p className="text-xs text-zinc-400 mb-5">
               ¿Seguro que quieres eliminar{" "}
-              <span className="text-zinc-200 font-semibold">"{goal.name}"</span>?
+              <span className="text-zinc-200 font-semibold">&quot;{goal.name}&quot;</span>?
               Se perderán todos los fondos asignados a este objetivo.
             </p>
             <div className="flex gap-2">
