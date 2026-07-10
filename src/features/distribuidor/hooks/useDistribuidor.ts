@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useReducer } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 import type { DistribuidorAction, DistribuidorState, Familiar, Partida } from '../types';
 import { loadState, saveState } from '../lib/storage';
 
@@ -18,7 +18,7 @@ function recalcMonto(p: Partida, montoTotal: number): Partida {
   return { ...p, monto: (p.porcentaje / 100) * montoTotal };
 }
 
-function reducer(state: DistribuidorState, action: DistribuidorAction): DistribuidorState {
+export function reducer(state: DistribuidorState, action: DistribuidorAction): DistribuidorState {
   switch (action.type) {
     case 'SET_MONTO_TOTAL': {
       const partidas = state.modoInput === 'monto'
@@ -96,9 +96,13 @@ function reducer(state: DistribuidorState, action: DistribuidorAction): Distribu
       };
 
     case 'GUARDAR': {
+      const montoByFamiliarId = new Map<string, number>();
+      for (const p of state.partidas) {
+        if (p.familiarId) montoByFamiliarId.set(p.familiarId, p.monto);
+      }
       const familiares = state.familiares.map(f => {
-        const partida = state.partidas.find(p => p.familiarId === f.id);
-        return partida ? { ...f, saldoAcumulado: f.saldoAcumulado + partida.monto } : f;
+        const monto = montoByFamiliarId.get(f.id);
+        return monto !== undefined ? { ...f, saldoAcumulado: f.saldoAcumulado + monto } : f;
       });
       const partidas = state.partidas.map(p => ({ ...p, monto: 0, porcentaje: 0 }));
       return { ...state, montoTotal: 0, familiares, partidas };
@@ -111,12 +115,20 @@ function reducer(state: DistribuidorState, action: DistribuidorAction): Distribu
 
 export function useDistribuidor() {
   const [state, dispatch] = useReducer(reducer, undefined, () => loadState() ?? DEFAULT_STATE);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    saveState(state);
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = setTimeout(() => saveState(state), 500);
+    return () => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    };
   }, [state]);
 
-  const sinAsignar = state.montoTotal - state.partidas.reduce((s, p) => s + p.monto, 0);
+  const sinAsignar = useMemo(
+    () => state.montoTotal - state.partidas.reduce((s, p) => s + p.monto, 0),
+    [state.montoTotal, state.partidas]
+  );
 
   const guardar = useCallback(() => {
     dispatch({ type: 'GUARDAR' });
