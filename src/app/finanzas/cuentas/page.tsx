@@ -1,236 +1,243 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback } from "react";
 import { Icon, ConfirmDialog, AlertDialog } from "@/components/ui";
-import { iconsMap } from "@/lib";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { AccountsTable, AddAccountModal } from "@/features/finanzas";
-import { getAccounts, createAccount, updateAccount, deleteAccount } from "@/features/finanzas/api/accounts";
-import { useAuth } from "@/contexts/AuthContext";
-import type { Account, AccountInsert } from "@/features/finanzas/types";
+import { iconsMap, fmtEURFull } from "@/lib";
+import { AccountsTable, AddAccountModal, MembersPanel } from "@/features/finanzas/components";
+import { AddPersonModal } from "@/features/finanzas/components/persons/AddPersonModal";
+import { useCuentas } from "@/features/finanzas/hooks/useCuentas";
+import { useHousehold } from "@/contexts";
+import { useModalRoute } from "@/lib/useModalRoute";
+import type { Account, Person } from "@/features/finanzas/types";
+
+type AccountInput = Parameters<ReturnType<typeof useCuentas>["handleAddAccount"]>[0];
 
 export default function FinanzasCuentasPage() {
-  const { user } = useAuth();
-  const [accounts, setAccounts] = useState<Account[]>([]);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingAccount, setEditingAccount] = useState<Account | undefined>();
-  const [loading, setLoading] = useState(true);
-  
-  // Confirm dialog state
-  const [confirmDialog, setConfirmDialog] = useState({
-    isOpen: false,
-    accountId: "",
-    accountName: "",
-    accountBalance: 0,
-  });
-  
-  // Alert dialog state
-  const [alertDialog, setAlertDialog] = useState({
-    isOpen: false,
-    title: "",
-    message: "",
-    type: "error" as "success" | "error" | "warning" | "info",
-  });
+  const { role } = useHousehold();
+  const {
+    loading, personLoading, accounts, persons, totalBalance, activeCount,
+    editingAccount, openAccountModal, closeAccountModal,
+    handleAddAccount, handleEditAccount, handleDeleteAccount,
+    editingPerson, openPersonModal, closePersonModal,
+    handleAddPerson, handleEditPerson, handleDeletePerson, handleSetDefault,
+    accountConfirm, personConfirm, alertDialog,
+    confirmDeleteAccount, confirmDeletePerson,
+    closeAccountConfirm, closePersonConfirm, closeAlert,
+  } = useCuentas();
 
-  const loadAccounts = async () => {
-    if (!user) return;
-    setLoading(true);
-    const data = await getAccounts(user.id);
-    if (data) setAccounts(data);
-    setLoading(false);
-  };
+  const accountRoute = useModalRoute("nueva-cuenta");
+  const personRoute  = useModalRoute("nueva-persona");
 
-  useEffect(() => {
-    if (user) {
-      loadAccounts();
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
+  const openAccount = useCallback((acct?: Account) => {
+    openAccountModal(acct);
+    accountRoute.open(acct ? { id: acct.id } : undefined);
+  }, [openAccountModal, accountRoute]);
 
-  const handleAddAccount = async (newAccount: Omit<Account, "id" | "created_at" | "updated_at" | "user_id">) => {
-    if (!user) return;
-    
-    const account = await createAccount(user.id, {
-      name: newAccount.name,
-      type: newAccount.type,
-      current_balance: newAccount.current_balance,
-      status: newAccount.status,
-    });
-    
-    if (account) {
-      await loadAccounts();
-    }
-  };
+  const closeAccount = useCallback(() => {
+    closeAccountModal();
+    accountRoute.close();
+  }, [closeAccountModal, accountRoute]);
 
-  const handleEditAccount = async (updatedAccount: Omit<Account, "id" | "created_at" | "updated_at" | "user_id">) => {
-    if (!editingAccount || !user) return;
-    
-    const success = await updateAccount(editingAccount.id, {
-      name: updatedAccount.name,
-      type: updatedAccount.type,
-      current_balance: updatedAccount.current_balance,
-      status: updatedAccount.status,
-    });
-    
-    if (success) {
-      await loadAccounts();
-      setEditingAccount(undefined);
-    }
-  };
+  const onAccountSubmit = useCallback(async (data: AccountInput) => {
+    await (editingAccount ? handleEditAccount(data) : handleAddAccount(data));
+    closeAccount();
+  }, [editingAccount, handleEditAccount, handleAddAccount, closeAccount]);
 
-  const handleDeleteAccount = async (accountId: string) => {
-    if (!user) return;
-    
-    const account = accounts.find(a => a.id === accountId);
-    if (!account) return;
-    
-    // Open confirm dialog
-    setConfirmDialog({
-      isOpen: true,
-      accountId: accountId,
-      accountName: account.name,
-      accountBalance: account.current_balance,
-    });
-  };
+  const openPerson = useCallback((person?: Person) => {
+    openPersonModal(person);
+    personRoute.open(person ? { id: person.id } : undefined);
+  }, [openPersonModal, personRoute]);
 
-  const confirmDelete = async () => {
-    try {
-      console.log('Eliminando cuenta:', confirmDialog.accountId);
-      await deleteAccount(confirmDialog.accountId);
-      console.log('Cuenta eliminada exitosamente');
-      await loadAccounts();
-      
-      // Show success message
-      setAlertDialog({
-        isOpen: true,
-        title: "Cuenta eliminada",
-        message: "La cuenta ha sido eliminada exitosamente.",
-        type: "success",
-      });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } catch (error: any) {
-      console.error('Error deleting account:', error);
-      
-      // Show error message
-      setAlertDialog({
-        isOpen: true,
-        title: "Error al eliminar",
-        message: error?.message?.includes('foreign key') || error?.message?.includes('violates')
-          ? 'No se puede eliminar esta cuenta porque tiene transacciones asociadas.\n\nPrimero elimina o reasigna las transacciones.'
-          : 'Ocurrió un error al eliminar la cuenta. Por favor intenta de nuevo.',
-        type: "error",
-      });
-    }
-  };
+  const closePerson = useCallback(() => {
+    closePersonModal();
+    personRoute.close();
+  }, [closePersonModal, personRoute]);
 
-  const totalBalance = accounts.reduce((sum, acc) => sum + acc.current_balance, 0);
-  const activeAccounts = accounts.filter((acc) => acc.status === "active").length;
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("es-ES", {
-      style: "currency",
-      currency: "EUR",
-    }).format(amount);
-  };
+  const onPersonSubmit = useCallback(async (name: string, isDefault: boolean) => {
+    await (editingPerson ? handleEditPerson(name, isDefault) : handleAddPerson(name, isDefault));
+    closePerson();
+  }, [editingPerson, handleEditPerson, handleAddPerson, closePerson]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+
       {/* Header */}
-      <div className="grid gap-6 md:grid-cols-2 items-center">
+      <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-4xl font-semibold tracking-wide">Cuentas</h1>
-          <h4 className="text-lg text-gray-400">Gestión de cuentas y saldo</h4>
+          <h1 className="text-xl font-semibold text-zinc-100 tracking-tight">Cuentas</h1>
+          <p className="text-xs text-zinc-500 mt-0.5">Gestión de cuentas y personas</p>
         </div>
-        <div className="flex justify-end">
-          <Button
-            onClick={() => {
-              setEditingAccount(undefined);
-              setIsModalOpen(true);
-            }}
-            disabled={!user}
-            className="flex justify-center items-center gap-2 px-3 tracking-wide bg-sky-600 hover:bg-sky-700 text-slate-950 font-medium text-sm rounded-lg disabled:opacity-50"
-          >
-            <Icon name={iconsMap.add} size={18} />
-            <p>Añadir Cuenta</p>
-          </Button>
-        </div>
-
-        {/* Summary Cards */}
-        <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 p-6">
-          <div className="text-sm text-slate-600 dark:text-slate-400 mb-1">
-            Saldo Total
-          </div>
-          <div className="text-slate-500 dark:text-slate-400 text-xs mb-3">
-            Suma de todas las cuentas activas
-          </div>
-          <div className="text-3xl font-semibold text-cyan-500">
-            {formatCurrency(totalBalance)}
-          </div>
-        </div>
-
-        <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 p-6">
-          <div className="text-sm text-slate-600 dark:text-slate-400 mb-1">
-            Cuentas Activas
-          </div>
-          <div className="text-slate-500 dark:text-slate-400 text-xs mb-3">
-            Número de cuentas en uso
-          </div>
-          <div className="text-3xl font-semibold text-emerald-500">{activeAccounts}</div>
-        </div>
+        <button
+          onClick={() => openAccount()}
+          className="flex items-center gap-2 px-4 py-2 bg-lime-400 hover:bg-lime-300 text-zinc-950 text-xs font-semibold rounded-lg transition-colors duration-150"
+        >
+          <Icon name={iconsMap.add} size={14} />
+          Nueva cuenta
+        </button>
       </div>
 
-      {/* Accounts Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Lista de Cuentas</CardTitle>
-          <CardDescription>Todas tus cuentas y sus saldos actuales</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {loading ? (
-            <div className="text-center py-8 text-slate-500">Cargando cuentas...</div>
-          ) : accounts.length === 0 ? (
-            <div className="text-center py-8 text-slate-500">No tienes cuentas todavía. ¡Crea tu primera cuenta!</div>
-          ) : (
-            <AccountsTable
-              accounts={accounts}
-              onEdit={(account) => {
-                setEditingAccount(account);
-                setIsModalOpen(true);
-              }}
-              onDelete={handleDeleteAccount}
-            />
-          )}
-        </CardContent>
-      </Card>
+      {/* Two-column grid */}
+      <div className="grid grid-cols-5 gap-5 items-start">
 
-      {/* Modal */}
+        {/* ── Left: cuentas (3/5) ─────────────────────────────────────── */}
+        <div className="col-span-3 space-y-4">
+
+          <div className="grid grid-cols-2 gap-px bg-zinc-800/40 rounded-xl overflow-hidden">
+            <div className="bg-zinc-900 px-5 py-4">
+              <p className="text-[10px] font-medium tracking-widest uppercase text-zinc-600 mb-1">Saldo total</p>
+              <p className="text-2xl font-bold font-mono text-zinc-100 tabular-nums">{fmtEURFull(totalBalance)}</p>
+              <p className="text-[10px] text-zinc-600 mt-1">Suma de todas las cuentas</p>
+            </div>
+            <div className="bg-zinc-900 px-5 py-4">
+              <p className="text-[10px] font-medium tracking-widest uppercase text-zinc-600 mb-1">Cuentas activas</p>
+              <p className="text-2xl font-bold font-mono text-lime-400 tabular-nums">{activeCount}</p>
+              <p className="text-[10px] text-zinc-600 mt-1">De {accounts.length} en total</p>
+            </div>
+          </div>
+
+          <div className="bg-zinc-900 border border-zinc-800/60 rounded-xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-zinc-800/60">
+              <p className="text-xs font-semibold text-zinc-100">Lista de cuentas</p>
+              <p className="text-[10px] text-zinc-500 mt-0.5">Todas tus cuentas y sus saldos actuales</p>
+            </div>
+            {loading ? (
+              <div className="space-y-px">
+                {[...Array(3)].map((_, i) => (
+                  <div key={i} className="h-14 bg-zinc-800/30 animate-pulse" />
+                ))}
+              </div>
+            ) : accounts.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-14 gap-2">
+                <p className="text-xs text-zinc-500">No tienes cuentas todavía.</p>
+                <button onClick={() => openAccount()} className="text-xs text-lime-400 hover:text-lime-300 transition-colors">
+                  Crear primera cuenta →
+                </button>
+              </div>
+            ) : (
+              <AccountsTable accounts={accounts} onEdit={openAccount} onDelete={handleDeleteAccount} />
+            )}
+          </div>
+        </div>
+
+        {/* ── Right: personas + miembros del hogar (2/5) ──────────────── */}
+        <div className="col-span-2 space-y-4">
+          <div className="bg-zinc-900 border border-zinc-800/60 rounded-xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-zinc-800/60 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-zinc-100">Personas del hogar</p>
+                <p className="text-[10px] text-zinc-500 mt-0.5">
+                  {persons.length > 0 ? `${persons.length} miembro${persons.length !== 1 ? "s" : ""}` : "Sin miembros"}
+                </p>
+              </div>
+              <button
+                onClick={() => openPerson()}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium rounded-lg transition-colors"
+              >
+                <Icon name={iconsMap.add} size={12} />
+                Añadir
+              </button>
+            </div>
+
+            {personLoading ? (
+              <div className="space-y-px p-1">
+                {[...Array(2)].map((_, i) => (
+                  <div key={i} className="h-12 bg-zinc-800/30 rounded-lg animate-pulse" />
+                ))}
+              </div>
+            ) : persons.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-12 gap-2">
+                <p className="text-xs text-zinc-500">Sin personas todavía.</p>
+                <button onClick={() => openPerson()} className="text-xs text-lime-400 hover:text-lime-300 transition-colors">
+                  Añadir primera persona →
+                </button>
+              </div>
+            ) : (
+              <ul className="divide-y divide-zinc-800/40">
+                {persons.map((person) => (
+                  <li key={person.id} className="flex items-center gap-3 px-4 py-3 hover:bg-zinc-800/20 transition-colors">
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${
+                      person.is_default ? "bg-lime-400/15 text-lime-400" : "bg-zinc-800 text-zinc-400"
+                    }`}>
+                      {person.name[0].toUpperCase()}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm text-zinc-200 truncate">{person.name}</p>
+                      {person.is_default && (
+                        <p className="text-[10px] text-lime-400/70 mt-0.5 leading-none">predeterminado</p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      {!person.is_default && (
+                        <button
+                          onClick={() => handleSetDefault(person.id)}
+                          className="p-1.5 hover:bg-lime-400/10 rounded-lg transition-colors"
+                          title="Marcar como predeterminado"
+                        >
+                          <Icon name="lucide:star" size={13} className="text-zinc-600 hover:text-lime-400" />
+                        </button>
+                      )}
+                      <button
+                        onClick={() => openPerson(person)}
+                        className="p-1.5 hover:bg-zinc-700/60 rounded-lg transition-colors"
+                      >
+                        <Icon name={iconsMap.edit} size={13} className="text-zinc-500 hover:text-zinc-300" />
+                      </button>
+                      <button
+                        onClick={() => handleDeletePerson(person.id)}
+                        className="p-1.5 hover:bg-red-400/10 rounded-lg transition-colors"
+                      >
+                        <Icon name={iconsMap.delete} size={13} className="text-zinc-500 hover:text-red-400" />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {/* Members panel — owners only */}
+          {role === "owner" && <MembersPanel />}
+        </div>
+
+      </div>
+
+      {/* Modals */}
       <AddAccountModal
-        isOpen={isModalOpen}
-        onClose={() => {
-          setIsModalOpen(false);
-          setEditingAccount(undefined);
-        }}
-        onSubmit={editingAccount ? handleEditAccount : handleAddAccount}
+        isOpen={accountRoute.isOpen}
+        onClose={closeAccount}
+        onSubmit={onAccountSubmit}
         initialData={editingAccount}
       />
-
-      {/* Confirm Dialog */}
-      <ConfirmDialog
-        isOpen={confirmDialog.isOpen}
-        onClose={() => setConfirmDialog({ ...confirmDialog, isOpen: false })}
-        onConfirm={confirmDelete}
-        title="Eliminar cuenta"
-        message={`Estás a punto de eliminar permanentemente:\n\nCuenta: ${confirmDialog.accountName}\nSaldo: ${formatCurrency(confirmDialog.accountBalance)}\n\nADVERTENCIA:\nSe eliminará la cuenta junto con todas sus transacciones asociadas.\n\nEsta acción es IRREVERSIBLE y no se puede deshacer.`}
-        confirmText="Sí, eliminar permanentemente"
-        cancelText="No, mantener cuenta"
-        type="danger"
+      <AddPersonModal
+        isOpen={personRoute.isOpen}
+        editingPerson={editingPerson}
+        onClose={closePerson}
+        onSubmit={onPersonSubmit}
       />
 
-      {/* Alert Dialog */}
+      {/* Dialogs */}
+      <ConfirmDialog
+        isOpen={accountConfirm.isOpen}
+        onClose={closeAccountConfirm}
+        onConfirm={confirmDeleteAccount}
+        title="Eliminar cuenta"
+        message={`Cuenta: ${accountConfirm.accountName}\nSaldo: ${fmtEURFull(accountConfirm.accountBalance)}\n\nSe eliminará junto con todas sus transacciones. Esta acción es irreversible.`}
+        confirmText="Sí, eliminar"
+        cancelText="Cancelar"
+        type="danger"
+      />
+      <ConfirmDialog
+        isOpen={personConfirm.isOpen}
+        onClose={closePersonConfirm}
+        onConfirm={confirmDeletePerson}
+        title="Eliminar persona"
+        message={`¿Eliminar a "${personConfirm.personName}"?\n\nSus transacciones quedarán sin asignar. Esta acción es irreversible.`}
+        confirmText="Sí, eliminar"
+        cancelText="Cancelar"
+        type="danger"
+      />
       <AlertDialog
         isOpen={alertDialog.isOpen}
-        onClose={() => setAlertDialog({ ...alertDialog, isOpen: false })}
+        onClose={closeAlert}
         title={alertDialog.title}
         message={alertDialog.message}
         type={alertDialog.type}

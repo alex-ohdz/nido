@@ -91,13 +91,6 @@ export type SettingsUpdate = Database['public']['Tables']['settings']['Update'];
 // VIEW & DISPLAY TYPES (for UI components - backward compatible)
 // ============================================================================
 
-export interface DashboardCard {
-  title: string;
-  amount: number;
-  change: number;
-  type: 'income' | 'expense' | 'balance' | 'savings';
-}
-
 export interface FinanceStat {
   label: string;
   value: number;
@@ -128,7 +121,7 @@ export interface BudgetCategory {
 export interface GoalSummary {
   id: string;
   name: string;
-  target: number;
+  target: number | null;
   accumulated: number;
   percentage: number;
   priority: PriorityLevel;
@@ -198,4 +191,10 @@ export interface BudgetWithCategory extends Budget {
 
 export interface SavingsGoalWithTransactions extends SavingsGoal {
   transactions: SavingsTransaction[];
+}
+
+export interface MonthlyData {
+  month: string;
+  income: number;
+  expense: number;
 }
