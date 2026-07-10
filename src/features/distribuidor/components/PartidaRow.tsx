@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { memo } from 'react';
 import { Icon } from '@/components/ui';
 import { iconsMap } from '@/lib';
+import { usePartidaInput } from '../hooks/usePartidaInput';
 import type { DistribuidorAction, Partida } from '../types';
 
 interface PartidaRowProps {
@@ -11,29 +12,12 @@ interface PartidaRowProps {
   dispatch: React.Dispatch<DistribuidorAction>;
 }
 
-export function PartidaRow({ partida, modoInput, dispatch }: PartidaRowProps) {
-  const committedValue = modoInput === 'monto' ? partida.monto : partida.porcentaje;
-  const [localValue, setLocalValue] = useState('');
-  const [isFocused, setIsFocused] = useState(false);
-
-  const displayValue = isFocused ? localValue : committedValue.toFixed(2);
-
-  const [prevModo, setPrevModo] = useState(modoInput);
-  if (prevModo !== modoInput) {
-    setPrevModo(modoInput);
-    if (isFocused) setLocalValue(committedValue.toFixed(2));
-  }
-
-  function handleFocus() {
-    setIsFocused(true);
-    setLocalValue(committedValue.toFixed(2));
-  }
-
-  function handleBlur() {
-    setIsFocused(false);
-    const parsed = parseFloat(localValue);
-    dispatch({ type: 'UPDATE_PARTIDA_VALOR', id: partida.id, valor: isNaN(parsed) || parsed < 0 ? 0 : parsed });
-  }
+export const PartidaRow = memo(function PartidaRow({ partida, modoInput, dispatch }: PartidaRowProps) {
+  const { displayValue, setLocalValue, handleFocus, handleBlur } = usePartidaInput({
+    partida,
+    modoInput,
+    dispatch,
+  });
 
   return (
     <div className="flex items-center gap-2">
@@ -41,6 +25,7 @@ export function PartidaRow({ partida, modoInput, dispatch }: PartidaRowProps) {
         type="text"
         value={partida.nombre}
         onChange={e => dispatch({ type: 'UPDATE_PARTIDA_NOMBRE', id: partida.id, nombre: e.target.value })}
+        maxLength={80}
         className="flex-1 min-w-0 rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
         placeholder="Nombre"
       />
@@ -68,4 +53,4 @@ export function PartidaRow({ partida, modoInput, dispatch }: PartidaRowProps) {
       </button>
     </div>
   );
-}
+});
