@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { loadState, saveState, toFamiliarId, toPartidaId } from './storage';
+import { loadState, saveState } from './storage';
+import { toFamiliarId, toPartidaId } from '../types';
 import type { DistribuidorState } from '../types';
 
 const validState: DistribuidorState = {
@@ -7,6 +8,7 @@ const validState: DistribuidorState = {
   modoInput: 'monto',
   partidas: [
     { id: toPartidaId('p1'), nombre: 'Ahorro', monto: 100, porcentaje: 20, tipo: 'categoria' },
+    { id: toPartidaId('p2'), nombre: 'Ana', monto: 50, porcentaje: 10, tipo: 'familiar', familiarId: toFamiliarId('f1') },
   ],
   familiares: [
     { id: toFamiliarId('f1'), nombre: 'Ana', saldoAcumulado: 50 },
@@ -44,7 +46,7 @@ describe('storage › loadState', () => {
       ],
     };
     localStorage.setItem('nido:distribuidor', JSON.stringify(corrupt));
-    expect(loadState()?.partidas).toHaveLength(1);
+    expect(loadState()?.partidas).toHaveLength(2);
   });
 
   it('filtra familiares con saldoAcumulado no finito', () => {

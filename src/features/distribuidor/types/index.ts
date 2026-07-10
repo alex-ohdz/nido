@@ -42,3 +42,6 @@ export type DistribuidorAction =
   | { type: 'ADD_FAMILIAR'; nombre: string }
   | { type: 'REMOVE_FAMILIAR'; id: FamiliarId }
   | { type: 'GUARDAR' };
+
+export const toPartidaId = (s: string): PartidaId => s as PartidaId;
+export const toFamiliarId = (s: string): FamiliarId => s as FamiliarId;

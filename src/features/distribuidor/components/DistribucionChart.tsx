@@ -31,16 +31,18 @@ export function DistribucionChart({ state, sinAsignar }: Props) {
     );
   }
 
-  const totalAsignado = state.partidas.reduce((s, p) => s + p.monto, 0);
+  const totalAsignado = state.montoTotal - sinAsignar;
   const familiarMap = new Map(state.familiares.map(f => [f.id, f.nombre]));
 
-  // Color assigned by index so it stays stable when a partida's monto changes.
+  const stableColorIndex = (id: string) =>
+    Array.from(id).reduce((acc, c) => acc + c.charCodeAt(0), 0);
+
   const data = [
     ...state.partidas
-      .map((p, i) => ({
+      .map(p => ({
         name: p.tipo === 'familiar' ? (familiarMap.get(p.familiarId) ?? p.nombre) : p.nombre,
         value: p.monto,
-        color: COLORS[i % COLORS.length],
+        color: COLORS[stableColorIndex(p.id) % COLORS.length],
       }))
       .filter(entry => entry.value > 0),
     ...(sinAsignar > 0 ? [{ name: 'Sin asignar', value: sinAsignar, color: '#e2e8f0' }] : []),

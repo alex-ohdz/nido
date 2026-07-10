@@ -1,4 +1,4 @@
-import type { DistribuidorState, Familiar, FamiliarId, Partida, PartidaId } from '../types';
+import type { DistribuidorState, Familiar, FamiliarId, Partida, PartidaFamiliar } from '../types';
 
 const KEY = 'nido:distribuidor';
 
@@ -35,11 +35,22 @@ export function loadState(): DistribuidorState | null {
     if (!raw) return null;
     const p = JSON.parse(raw);
     if (!p || typeof p !== 'object') return null;
+    const partidas: Partida[] = Array.isArray(p.partidas)
+      ? (p.partidas as unknown[]).filter(isPartida)
+      : [];
+    const allFamiliares = Array.isArray(p.familiares)
+      ? (p.familiares as unknown[]).filter(isFamiliar)
+      : [];
+    const familiarIdsWithPartida = new Set(
+      partidas
+        .filter((q): q is PartidaFamiliar => q.tipo === 'familiar')
+        .map(q => q.familiarId)
+    );
     return {
       montoTotal: typeof p.montoTotal === 'number' && Number.isFinite(p.montoTotal) ? p.montoTotal : 0,
       modoInput: p.modoInput === 'porcentaje' ? 'porcentaje' : 'monto',
-      partidas: Array.isArray(p.partidas) ? (p.partidas as unknown[]).filter(isPartida) : [],
-      familiares: Array.isArray(p.familiares) ? (p.familiares as unknown[]).filter(isFamiliar) : [],
+      partidas,
+      familiares: allFamiliares.filter(f => familiarIdsWithPartida.has(f.id as FamiliarId)),
     };
   } catch {
     return null;
@@ -58,6 +69,3 @@ export function saveState(state: DistribuidorState): { ok: boolean; error?: stri
   }
 }
 
-// Re-export branded constructors for use in tests and fixtures
-export const toPartidaId = (s: string) => s as PartidaId;
-export const toFamiliarId = (s: string) => s as FamiliarId;

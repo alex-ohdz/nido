@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { reducer } from './useDistribuidor';
-import { toFamiliarId, toPartidaId } from '../lib/storage';
+import { toFamiliarId, toPartidaId } from '../types';
 import type { DistribuidorState } from '../types';
 
 const base: DistribuidorState = {
