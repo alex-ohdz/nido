@@ -4,6 +4,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/ui';
 import { iconsMap } from '@/lib';
 import { useDistribuidor } from '../hooks/useDistribuidor';
+import { useNumberInput } from '../hooks/useNumberInput';
 import { PartidaRow } from './PartidaRow';
 import { FamiliarRow } from './FamiliarRow';
 import { DistribucionChart } from './DistribucionChart';
@@ -14,8 +15,12 @@ export const DistribuidorPanel = memo(function DistribuidorPanel() {
   const [nuevoFamiliar, setNuevoFamiliar] = useState('');
   const [guardadoOk, setGuardadoOk] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [localMonto, setLocalMonto] = useState('');
-  const [isMontoFocused, setIsMontoFocused] = useState(false);
+  const {
+    displayValue: montoDisplay,
+    onChange: onMontoChange,
+    handleFocus: onMontoFocus,
+    handleBlur: onMontoBlur,
+  } = useNumberInput(state.montoTotal, v => dispatch({ type: 'SET_MONTO_TOTAL', monto: v }));
 
   useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current); }, []);
 
@@ -36,7 +41,7 @@ export const DistribuidorPanel = memo(function DistribuidorPanel() {
   );
 
   const sinAsignarColor =
-    sinAsignar < 0 ? 'text-red-600 bg-red-50' :
+    sinAsignar < -0.01 ? 'text-red-600 bg-red-50' :
     Math.abs(sinAsignar) < 0.01 ? 'text-emerald-600 bg-emerald-50' :
     'text-amber-600 bg-amber-50';
 
@@ -66,14 +71,10 @@ export const DistribuidorPanel = memo(function DistribuidorPanel() {
               type="number"
               min="0"
               step="0.01"
-              value={isMontoFocused ? localMonto : (state.montoTotal || '')}
-              onFocus={() => { setIsMontoFocused(true); setLocalMonto(state.montoTotal ? state.montoTotal.toFixed(2) : ''); }}
-              onChange={e => setLocalMonto(e.target.value)}
-              onBlur={() => {
-                setIsMontoFocused(false);
-                const v = parseFloat(localMonto);
-                dispatch({ type: 'SET_MONTO_TOTAL', monto: Number.isFinite(v) && v >= 0 ? v : 0 });
-              }}
+              value={montoDisplay}
+              onFocus={onMontoFocus}
+              onChange={onMontoChange}
+              onBlur={onMontoBlur}
               placeholder="0.00"
               className="w-full rounded-lg border border-slate-200 pl-7 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />

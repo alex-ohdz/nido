@@ -121,14 +121,25 @@ export function reducer(state: DistribuidorState, action: DistribuidorAction): D
 export function useDistribuidor() {
   const [state, dispatch] = useReducer(reducer, undefined, () => loadState() ?? DEFAULT_STATE);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   useEffect(() => {
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = setTimeout(() => saveState(state), 500);
+    saveTimerRef.current = setTimeout(() => {
+      const result = saveState(state);
+      if (!result.ok) console.warn('[distribuidor] saveState failed:', result.error);
+    }, 500);
+    return () => { if (saveTimerRef.current) clearTimeout(saveTimerRef.current); };
+  }, [state]);
+
+  // Flush any pending save so in-flight changes are not lost on unmount.
+  useEffect(() => {
     return () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      saveState(stateRef.current);
     };
-  }, [state]);
+  }, []);
 
   const sinAsignar = useMemo(
     () => state.montoTotal - state.partidas.reduce((s, p) => s + p.monto, 0),

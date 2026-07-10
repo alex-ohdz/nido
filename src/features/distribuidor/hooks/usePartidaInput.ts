@@ -16,12 +16,6 @@ export function usePartidaInput({ partida, modoInput, dispatch }: Options) {
 
   const displayValue = isFocused ? localValue : committedValue.toFixed(2);
 
-  const [prevModo, setPrevModo] = useState(modoInput);
-  if (prevModo !== modoInput) {
-    setPrevModo(modoInput);
-    if (isFocused) setLocalValue(committedValue.toFixed(2));
-  }
-
   function handleFocus() {
     setIsFocused(true);
     setLocalValue(committedValue.toFixed(2));
@@ -30,11 +24,10 @@ export function usePartidaInput({ partida, modoInput, dispatch }: Options) {
   function handleBlur() {
     setIsFocused(false);
     const parsed = parseFloat(localValue);
-    dispatch({
-      type: 'UPDATE_PARTIDA_VALOR',
-      id: partida.id,
-      valor: Number.isFinite(parsed) && parsed >= 0 ? parsed : 0,
-    });
+    const valor = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+    if (valor !== committedValue) {
+      dispatch({ type: 'UPDATE_PARTIDA_VALOR', id: partida.id, valor });
+    }
   }
 
   return { displayValue, setLocalValue, handleFocus, handleBlur };

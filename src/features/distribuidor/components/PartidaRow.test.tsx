@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import { PartidaRow } from './PartidaRow';
-import { toPartidaId } from '../lib/storage';
+import { toPartidaId } from '../types';
 
 vi.mock('@/components/ui', () => ({ Icon: () => null }));
 vi.mock('@/lib', () => ({ iconsMap: { delete: 'delete' } }));
