@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Icon } from '@/components/ui';
 import { iconsMap } from '@/lib';
 import type { DistribuidorAction, Familiar, Partida } from '../types';
@@ -12,7 +12,7 @@ interface FamiliarRowProps {
   dispatch: React.Dispatch<DistribuidorAction>;
 }
 
-export function FamiliarRow({ familiar, partida, modoInput, dispatch }: FamiliarRowProps) {
+export const FamiliarRow = memo(function FamiliarRow({ familiar, partida, modoInput, dispatch }: FamiliarRowProps) {
   const committedValue = modoInput === 'monto' ? partida.monto : partida.porcentaje;
   const [localValue, setLocalValue] = useState('');
   const [isFocused, setIsFocused] = useState(false);
@@ -33,7 +33,7 @@ export function FamiliarRow({ familiar, partida, modoInput, dispatch }: Familiar
   function handleBlur() {
     setIsFocused(false);
     const parsed = parseFloat(localValue);
-    dispatch({ type: 'UPDATE_PARTIDA_VALOR', id: partida.id, valor: isNaN(parsed) || parsed < 0 ? 0 : parsed });
+    dispatch({ type: 'UPDATE_PARTIDA_VALOR', id: partida.id, valor: Number.isFinite(parsed) && parsed >= 0 ? parsed : 0 });
   }
 
   return (
@@ -70,4 +70,4 @@ export function FamiliarRow({ familiar, partida, modoInput, dispatch }: Familiar
       </p>
     </div>
   );
-}
+});

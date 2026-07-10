@@ -23,8 +23,6 @@ export function DistribucionChart({ state, sinAsignar }: Props) {
     return <div className="h-64 rounded-xl bg-slate-50 animate-pulse" />;
   }
 
-  const totalAsignado = state.partidas.reduce((s, p) => s + p.monto, 0);
-
   if (state.montoTotal === 0) {
     return (
       <div className="h-64 rounded-xl border bg-white flex items-center justify-center">
@@ -33,13 +31,17 @@ export function DistribucionChart({ state, sinAsignar }: Props) {
     );
   }
 
+  const totalAsignado = state.partidas.reduce((s, p) => s + p.monto, 0);
+
+  const familiarMap = new Map(state.familiares.map(f => [f.id, f.nombre]));
+
   // Assign color by index in the full partidas array so colors stay stable when
   // a partida's monto changes between 0 and non-zero.
   const data = [
     ...state.partidas
       .map((p, i) => ({
         name: p.tipo === 'familiar'
-          ? (state.familiares.find(f => f.id === p.familiarId)?.nombre ?? p.nombre)
+          ? (familiarMap.get(p.familiarId ?? '') ?? p.nombre)
           : p.nombre,
         value: p.monto,
         color: COLORS[i % COLORS.length],
