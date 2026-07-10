@@ -103,6 +103,14 @@ CREATE INDEX idx_transactions_user_date ON transactions(user_id, date DESC);
 
 ## 🔧 Funcionalidad Nueva
 
+### Columna `pinned` en `savings_goals`
+```sql
+ALTER TABLE savings_goals ADD COLUMN pinned BOOLEAN NOT NULL DEFAULT false;
+```
+- Permite fijar hasta 5 objetivos en el dashboard como tarjetas de stats
+- El frontend limita a `MAX_PINS = 5`; superar el límite muestra un toast de advertencia
+- Los objetivos completados también pueden fijarse
+
 ### Función de recálculo de balance
 ```sql
 SELECT recalculate_account_balance('account-uuid');

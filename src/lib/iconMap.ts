@@ -70,11 +70,3 @@ export const iconsMap = {
 } as const;
 
 export type IconKey = keyof typeof iconsMap;
-
-// Getter tipado (evitas strings sueltas fuera de aquí)
-export const iconName = (key: IconKey) => iconsMap[key];
-
-// (Opcional) type guard por si recibes strings dinámicas externas
-export function isIconKey(key: string): key is IconKey {
-  return key in iconsMap;
-}

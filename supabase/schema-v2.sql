@@ -161,6 +161,7 @@ CREATE TABLE savings_goals (
   icon VARCHAR(100) NOT NULL DEFAULT 'lucide:target',
   completed BOOLEAN DEFAULT FALSE,
   completed_at TIMESTAMP WITH TIME ZONE,
+  pinned BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
 );
@@ -189,6 +190,23 @@ CREATE TABLE savings_transactions (
 CREATE INDEX idx_savings_transactions_user_id ON savings_transactions(user_id);
 CREATE INDEX idx_savings_transactions_goal_id ON savings_transactions(goal_id);
 CREATE INDEX idx_savings_transactions_account_id ON savings_transactions(account_id);
+
+-- =============================================
+-- TABLE: trusted_devices
+-- Dispositivos de confianza para omitir 2FA (30 días)
+-- =============================================
+CREATE TABLE trusted_devices (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  device_token TEXT NOT NULL UNIQUE,
+  device_name TEXT,
+  last_used_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+  expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_trusted_devices_user_id ON trusted_devices(user_id);
+CREATE INDEX idx_trusted_devices_token ON trusted_devices(device_token);
 
 -- =============================================
 -- TABLE: settings

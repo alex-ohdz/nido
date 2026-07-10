@@ -4,96 +4,76 @@ import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
 
 interface ConfirmDialogProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-  title: string;
-  message: string;
+  isOpen:       boolean;
+  onClose:      () => void;
+  onConfirm:    () => void;
+  title:        string;
+  message:      string;
   confirmText?: string;
-  cancelText?: string;
-  type?: "danger" | "warning" | "info";
+  cancelText?:  string;
+  type?:        "danger" | "warning" | "info";
 }
 
 export function ConfirmDialog({
-  isOpen,
-  onClose,
-  onConfirm,
-  title,
-  message,
-  confirmText = "Confirmar",
-  cancelText = "Cancelar",
-  type = "danger",
+  isOpen, onClose, onConfirm, title, message,
+  confirmText = "Confirmar", cancelText = "Cancelar", type = "danger",
 }: ConfirmDialogProps) {
   if (!isOpen) return null;
 
-  const typeStyles = {
-    danger: {
-      icon: iconsMap.alertTriangle,
-      iconBg: "bg-red-100 dark:bg-red-900/30",
-      iconColor: "text-red-600 dark:text-red-400",
-      button: "bg-red-600 hover:bg-red-700",
-      borderColor: "border-red-200 dark:border-red-900/50",
+  const cfg = {
+    danger:  {
+      icon:    iconsMap.alertTriangle,
+      iconCls: "bg-red-400/10 text-red-400",
+      btnCls:  "bg-red-400/10 border border-red-400/20 text-red-400 hover:bg-red-400/20",
     },
     warning: {
-      icon: iconsMap.warning,
-      iconBg: "bg-yellow-100 dark:bg-yellow-900/30",
-      iconColor: "text-yellow-600 dark:text-yellow-400",
-      button: "bg-yellow-600 hover:bg-yellow-700",
-      borderColor: "border-yellow-200 dark:border-yellow-900/50",
+      icon:    iconsMap.warning,
+      iconCls: "bg-amber-400/10 text-amber-400",
+      btnCls:  "bg-amber-400/10 border border-amber-400/20 text-amber-400 hover:bg-amber-400/20",
     },
-    info: {
-      icon: iconsMap.info,
-      iconBg: "bg-blue-100 dark:bg-blue-900/30",
-      iconColor: "text-blue-600 dark:text-blue-400",
-      button: "bg-blue-600 hover:bg-blue-700",
-      borderColor: "border-blue-200 dark:border-blue-900/50",
+    info:    {
+      icon:    iconsMap.info,
+      iconCls: "bg-zinc-700/60 text-zinc-400",
+      btnCls:  "bg-lime-400 hover:bg-lime-300 text-zinc-950",
     },
-  };
-
-  const style = typeStyles[type];
-
-  const handleConfirm = () => {
-    onConfirm();
-    onClose();
-  };
+  }[type];
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-      <div className={`bg-white dark:bg-slate-800 rounded-xl max-w-md w-full shadow-2xl border-2 ${style.borderColor} animate-in zoom-in-95 duration-200`}>
-        {/* Icon */}
-        <div className="flex justify-center pt-8 pb-4">
-          <div className={`${style.iconBg} rounded-full p-4 shadow-lg animate-pulse`}>
-            <Icon name={style.icon} size={40} className={style.iconColor} />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+      <div className="bg-zinc-900 border border-zinc-800/60 rounded-xl shadow-2xl w-full max-w-sm mx-4">
+
+        <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800/60">
+          <div className="flex items-center gap-2.5">
+            <div className={`p-1.5 rounded-lg ${cfg.iconCls}`}>
+              <Icon name={cfg.icon} size={13} />
+            </div>
+            <h2 className="text-sm font-semibold text-zinc-100">{title}</h2>
           </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 hover:bg-zinc-800 rounded-lg transition-colors"
+          >
+            <Icon name={iconsMap.close} size={15} className="text-zinc-500" />
+          </button>
         </div>
 
-        {/* Content */}
-        <div className="px-6 pb-6">
-          {/* Title */}
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white text-center mb-4">
-            {title}
-          </h2>
+        <div className="px-5 py-4">
+          <p className="text-xs text-zinc-400 whitespace-pre-line leading-relaxed">{message}</p>
+        </div>
 
-          {/* Message */}
-          <div className="text-slate-600 dark:text-slate-400 text-center mb-6 whitespace-pre-line leading-relaxed">
-            {message}
-          </div>
-
-          {/* Actions */}
-          <div className="flex flex-col gap-3">
-            <button
-              onClick={handleConfirm}
-              className={`w-full py-3 px-4 ${style.button} rounded-lg font-semibold text-white transition-all hover:scale-[1.02] active:scale-[0.98] shadow-lg`}
-            >
-              {confirmText}
-            </button>
-            <button
-              onClick={onClose}
-              className="w-full py-3 px-4 border-2 border-slate-300 dark:border-slate-600 rounded-lg font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all hover:scale-[1.02] active:scale-[0.98]"
-            >
-              {cancelText}
-            </button>
-          </div>
+        <div className="flex gap-2 px-5 pb-5">
+          <button
+            onClick={onClose}
+            className="flex-1 px-4 py-2.5 border border-zinc-700 text-zinc-400 text-sm rounded-lg hover:bg-zinc-800 hover:text-zinc-200 transition-colors"
+          >
+            {cancelText}
+          </button>
+          <button
+            onClick={() => { onConfirm(); onClose(); }}
+            className={`flex-1 px-4 py-2.5 text-sm font-semibold rounded-lg transition-colors ${cfg.btnCls}`}
+          >
+            {confirmText}
+          </button>
         </div>
       </div>
     </div>
