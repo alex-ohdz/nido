@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import { Icon } from "@/components/ui";
 import { iconsMap } from "@/lib";
 import { cn, fmtEUR, fmtLocalDate } from "@/lib/utils";
@@ -16,10 +16,6 @@ interface GoalCardProps {
   canPin?: boolean;
 }
 
-const priorityDot: Record<SavingsGoal["priority"], string> = {
-  high: "bg-red-400", medium: "bg-amber-400", low: "bg-zinc-500",
-};
-
 export function GoalCard({
   goal, onAssignFunds, onToggleComplete, onEdit, onDelete,
   onTogglePin, canPin = true,
@@ -29,20 +25,7 @@ export function GoalCard({
   const remaining = hasTarget ? goal.target! - goal.accumulated : null;
   const done      = goal.completed || (hasTarget && pct >= 100);
 
-  const [menuOpen,       setMenuOpen]       = useState(false);
   const [confirmDelete,  setConfirmDelete]  = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const handler = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [menuOpen]);
 
   return (
     <>
@@ -62,9 +45,13 @@ export function GoalCard({
               />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", priorityDot[goal.priority])} />
+              <div className="flex items-center gap-1.5 flex-wrap">
                 <p className="text-sm font-semibold text-zinc-100 truncate">{goal.name}</p>
+                {goal.es_familiar && (
+                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-sky-400/10 text-sky-400 shrink-0">
+                    Familiar
+                  </span>
+                )}
               </div>
               {goal.description && (
                 <p className="text-[10px] text-zinc-600 truncate mt-0.5">{goal.description}</p>
@@ -105,54 +92,43 @@ export function GoalCard({
               />
             </button>
 
-            {/* 3-dot menu */}
-            <div className="relative" ref={menuRef}>
-              <button
-                onClick={() => setMenuOpen((o) => !o)}
-                className="p-1.5 hover:bg-zinc-700/60 rounded-lg transition-colors"
-                title="Más opciones"
-              >
-                <Icon name="lucide:more-vertical" size={15} className="text-zinc-500" />
-              </button>
+            {/* Edit */}
+            <button
+              onClick={() => onEdit(goal)}
+              className="p-1.5 hover:bg-zinc-700/60 rounded-lg transition-colors"
+              title="Editar"
+            >
+              <Icon name={iconsMap.edit} size={15} className="text-zinc-500" />
+            </button>
 
-              {menuOpen && (
-                <div className="absolute right-0 top-full mt-1 z-20 bg-zinc-800 border border-zinc-700/60 rounded-lg shadow-xl overflow-hidden min-w-[130px]">
-                  <button
-                    onClick={() => { setMenuOpen(false); onEdit(goal); }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs text-zinc-300 hover:bg-zinc-700/60 transition-colors"
-                  >
-                    <Icon name={iconsMap.edit} size={14} className="text-zinc-500 shrink-0" />
-                    Editar
-                  </button>
-                  <div className="h-px bg-zinc-700/60 mx-2" />
-                  <button
-                    onClick={() => { setMenuOpen(false); setConfirmDelete(true); }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs text-red-400 hover:bg-red-400/10 transition-colors"
-                  >
-                    <Icon name={iconsMap.delete} size={14} className="text-red-400 shrink-0" />
-                    Eliminar
-                  </button>
-                </div>
-              )}
-            </div>
+            {/* Delete */}
+            <button
+              onClick={() => setConfirmDelete(true)}
+              className="p-1.5 hover:bg-red-400/10 rounded-lg transition-colors"
+              title="Eliminar"
+            >
+              <Icon name={iconsMap.delete} size={15} className="text-zinc-500 hover:text-red-400" />
+            </button>
           </div>
         </div>
 
-        {/* Progress — only when there's a target */}
-        {hasTarget && (
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] text-zinc-600">{Math.round(pct)}% completado</span>
-              {done && <span className="text-[10px] font-semibold text-lime-400">Conseguido</span>}
-            </div>
-            <div className="h-1.5 w-full bg-zinc-800 rounded-full overflow-hidden">
+        {/* Progress — always reserved, so cards without a target keep the same height */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] text-zinc-600">
+              {hasTarget ? `${Math.round(pct)}% completado` : "Sin meta definida"}
+            </span>
+            {done && <span className="text-[10px] font-semibold text-lime-400">Conseguido</span>}
+          </div>
+          <div className="h-1.5 w-full bg-zinc-800 rounded-full overflow-hidden">
+            {hasTarget && (
               <div
                 className={cn("h-full rounded-full transition-all duration-500", done ? "bg-lime-400" : "bg-lime-400/70")}
                 style={{ width: `${pct}%` }}
               />
-            </div>
+            )}
           </div>
-        )}
+        </div>
 
         {/* Amounts */}
         <div className="flex items-end justify-between">
@@ -193,10 +169,7 @@ export function GoalCard({
               <div className="p-2 bg-red-400/10 rounded-lg">
                 <Icon name={iconsMap.delete} size={18} className="text-red-400" />
               </div>
-              <div>
-                <h2 className="text-sm font-semibold text-zinc-100">Eliminar objetivo</h2>
-                <p className="text-[10px] text-zinc-500 mt-0.5">Esta acción no se puede deshacer</p>
-              </div>
+              <h2 className="text-sm font-semibold text-zinc-100">Eliminar objetivo</h2>
             </div>
             <p className="text-xs text-zinc-400 mb-5">
               ¿Seguro que quieres eliminar{" "}

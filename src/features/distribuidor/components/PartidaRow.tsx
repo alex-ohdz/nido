@@ -4,49 +4,60 @@ import { memo } from 'react';
 import { Icon } from '@/components/ui';
 import { iconsMap } from '@/lib';
 import { usePartidaInput } from '../hooks/usePartidaInput';
-import type { DistribuidorAction, Partida } from '../types';
+import { MontoInput } from './MontoInput';
+import type { Category } from '@/features/finanzas/types';
+import type { DistribuidorAction, PartidaCategoria } from '../types';
 
 interface PartidaRowProps {
-  partida: Partida;
+  partida: PartidaCategoria;
+  categories: Category[];
+  usedCategoryIds: Set<string>;
   modoInput: 'porcentaje' | 'monto';
   dispatch: React.Dispatch<DistribuidorAction>;
+  recentAmounts: number[];
+  onAmountCommit: (valor: number) => void;
+  onDelete: () => void;
 }
 
-export const PartidaRow = memo(function PartidaRow({ partida, modoInput, dispatch }: PartidaRowProps) {
-  const { displayValue, setLocalValue, handleFocus, handleBlur } = usePartidaInput({
+export const PartidaRow = memo(function PartidaRow({
+  partida, categories, usedCategoryIds, modoInput, dispatch, recentAmounts, onAmountCommit, onDelete,
+}: PartidaRowProps) {
+  const { displayValue, setLocalValue, handleFocus, handleBlur, commitValue } = usePartidaInput({
     partida,
     modoInput,
     dispatch,
+    onCommit: onAmountCommit,
   });
 
+  const disponibles = categories.filter(c => c.id === partida.categoryId || !usedCategoryIds.has(c.id));
+  const committedValue = modoInput === 'monto' ? partida.monto : partida.porcentaje;
+
   return (
-    <div className="flex items-center gap-2">
-      <input
-        type="text"
-        value={partida.nombre}
-        onChange={e => dispatch({ type: 'UPDATE_PARTIDA_NOMBRE', id: partida.id, nombre: e.target.value })}
-        maxLength={80}
-        className="flex-1 min-w-0 rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-        placeholder="Nombre"
+    <div className="group flex items-center gap-2 -mx-2 px-2 py-1 rounded-lg hover:bg-zinc-800 transition-colors">
+      <select
+        value={partida.categoryId}
+        onChange={e => dispatch({ type: 'SET_PARTIDA_CATEGORIA', id: partida.id, categoryId: e.target.value })}
+        className="flex-1 min-w-0 rounded-lg border border-zinc-700 bg-zinc-950 text-zinc-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-lime-400"
+      >
+        <option value="">Elegir categoría…</option>
+        {disponibles.map(c => (
+          <option key={c.id} value={c.id}>{c.name}</option>
+        ))}
+      </select>
+      <MontoInput
+        displayValue={displayValue}
+        committedValue={committedValue}
+        suffix={modoInput === 'monto' ? '€' : '%'}
+        step={modoInput === 'monto' ? 10 : 5}
+        recentAmounts={recentAmounts}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
+        onChange={setLocalValue}
+        onCommitValue={commitValue}
       />
-      <div className="relative w-28">
-        <input
-          type="number"
-          min="0"
-          step="0.01"
-          value={displayValue}
-          onFocus={handleFocus}
-          onChange={e => setLocalValue(e.target.value)}
-          onBlur={handleBlur}
-          className="w-full rounded-lg border border-slate-200 px-3 py-2 pr-7 text-sm text-right focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
-        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none">
-          {modoInput === 'monto' ? '€' : '%'}
-        </span>
-      </div>
       <button
-        onClick={() => dispatch({ type: 'REMOVE_PARTIDA', id: partida.id })}
-        className="shrink-0 p-1.5 text-slate-400 hover:text-red-500 transition-colors"
+        onClick={onDelete}
+        className="shrink-0 p-1.5 text-zinc-500 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"
         aria-label="Eliminar"
       >
         <Icon name={iconsMap.delete} size={14} />

@@ -1,2 +1,2 @@
 export { DistribuidorPanel } from './components';
-export type { Familiar, Partida, DistribuidorState } from './types';
+export type { Partida, DistribuidorState } from './types';

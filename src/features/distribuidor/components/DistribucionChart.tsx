@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
+import type { Category, SavingsGoal } from '@/features/finanzas/types';
 import type { DistribuidorState } from '../types';
 
 const COLORS = [
@@ -12,52 +13,63 @@ const COLORS = [
 interface Props {
   state: DistribuidorState;
   sinAsignar: number;
+  categories: Category[];
+  goals: SavingsGoal[];
 }
 
 const subscribe = () => () => {};
 
-export function DistribucionChart({ state, sinAsignar }: Props) {
+export function DistribucionChart({ state, sinAsignar, categories, goals }: Props) {
   const mounted = useSyncExternalStore(subscribe, () => true, () => false);
 
   if (!mounted) {
-    return <div className="h-64 rounded-xl bg-slate-50 animate-pulse" />;
+    return <div className="h-full min-h-72 rounded-xl bg-zinc-800/60 animate-pulse" />;
   }
 
   if (state.montoTotal === 0) {
     return (
-      <div className="h-64 rounded-xl border bg-white flex items-center justify-center">
-        <p className="text-sm text-slate-400">Ingresa un monto total para ver el gráfico</p>
+      <div className="h-full min-h-72 rounded-xl border border-zinc-800/60 bg-zinc-900 flex items-center justify-center p-4">
+        <p className="text-sm text-zinc-500 text-center">Ingresa un monto total para ver el gráfico</p>
       </div>
     );
   }
 
   const totalAsignado = state.montoTotal - sinAsignar;
-  const familiarMap = new Map(state.familiares.map(f => [f.id, f.nombre]));
+  const categoryMap = new Map(categories.map(c => [c.id, c.name]));
+  const goalMap = new Map(goals.map(g => [g.id, g.name]));
 
   const stableColorIndex = (id: string) =>
     Array.from(id).reduce((acc, c) => acc + c.charCodeAt(0), 0);
 
   const data = [
-    ...state.partidas
+    ...state.partidasCategoria
+      .filter(p => p.categoryId && p.monto > 0)
       .map(p => ({
-        name: p.tipo === 'familiar' ? (familiarMap.get(p.familiarId) ?? p.nombre) : p.nombre,
+        name: categoryMap.get(p.categoryId) ?? 'Categoría',
         value: p.monto,
         color: COLORS[stableColorIndex(p.id) % COLORS.length],
-      }))
-      .filter(entry => entry.value > 0),
-    ...(sinAsignar > 0 ? [{ name: 'Sin asignar', value: sinAsignar, color: '#e2e8f0' }] : []),
+      })),
+    ...[...state.partidasFamiliar, ...state.partidasAhorro]
+      .filter(p => p.monto > 0)
+      .map(p => ({
+        name: goalMap.get(p.goalId) ?? 'Ahorro',
+        value: p.monto,
+        color: COLORS[stableColorIndex(p.id) % COLORS.length],
+      })),
+    ...(sinAsignar > 0 ? [{ name: 'Sin asignar', value: sinAsignar, color: '#3f3f46' }] : []),
   ];
 
   if (data.length === 0) {
     return (
-      <div className="h-64 rounded-xl border bg-white flex items-center justify-center">
-        <p className="text-sm text-slate-400">Asigna montos para ver el gráfico</p>
+      <div className="h-full min-h-72 rounded-xl border border-zinc-800/60 bg-zinc-900 flex items-center justify-center p-4">
+        <p className="text-sm text-zinc-500 text-center">Asigna montos para ver el gráfico</p>
       </div>
     );
   }
 
   return (
-    <div className="rounded-xl border bg-white p-4">
+    <div className="h-full rounded-xl border border-zinc-800/60 bg-zinc-900 p-5">
+      <h2 className="text-[10px] font-semibold tracking-widest uppercase text-zinc-500 mb-1">Distribución visual</h2>
       <ResponsiveContainer width="100%" height={220}>
         <PieChart>
           <Pie
@@ -75,21 +87,23 @@ export function DistribucionChart({ state, sinAsignar }: Props) {
           </Pie>
           <Tooltip
             formatter={(value) => [`€ ${Number(value).toFixed(2)}`, '']}
-            contentStyle={{ borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px' }}
+            contentStyle={{ borderRadius: '8px', border: '1px solid #27272a', background: '#18181b', fontSize: '12px' }}
+            labelStyle={{ color: '#e4e4e7' }}
+            itemStyle={{ color: '#e4e4e7' }}
           />
         </PieChart>
       </ResponsiveContainer>
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 justify-center">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 justify-center">
         {data.map((entry, i) => (
-          <div key={i} className="flex items-center gap-1.5 text-xs text-slate-600">
+          <div key={i} className="flex items-center gap-1.5 text-xs text-zinc-400">
             <span className="size-2.5 rounded-full shrink-0" style={{ background: entry.color }} />
             {entry.name}
           </div>
         ))}
       </div>
-      <p className="mt-3 text-center text-xs text-slate-500">
-        Asignado: <span className="font-semibold text-slate-700">€ {totalAsignado.toFixed(2)}</span>
-        {' · '}Total: <span className="font-semibold text-slate-700">€ {state.montoTotal.toFixed(2)}</span>
+      <p className="mt-3 text-center text-xs text-zinc-500">
+        Asignado: <span className="font-semibold text-zinc-300 font-mono tabular-nums">€ {totalAsignado.toFixed(2)}</span>
+        {' · '}Total: <span className="font-semibold text-zinc-300 font-mono tabular-nums">€ {state.montoTotal.toFixed(2)}</span>
       </p>
     </div>
   );

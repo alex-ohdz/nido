@@ -1,57 +1,51 @@
 'use client';
 
 import { memo } from 'react';
-import { Icon } from '@/components/ui';
-import { iconsMap } from '@/lib';
 import { usePartidaInput } from '../hooks/usePartidaInput';
-import type { DistribuidorAction, Familiar, Partida } from '../types';
+import { MontoInput } from './MontoInput';
+import type { SavingsGoal } from '@/features/finanzas/types';
+import type { DistribuidorAction, PartidaFamiliar } from '../types';
 
 interface FamiliarRowProps {
-  familiar: Familiar;
-  partida: Partida;
+  goal: SavingsGoal;
+  partida: PartidaFamiliar;
   modoInput: 'porcentaje' | 'monto';
   dispatch: React.Dispatch<DistribuidorAction>;
+  recentAmounts: number[];
+  onAmountCommit: (valor: number) => void;
 }
 
-export const FamiliarRow = memo(function FamiliarRow({ familiar, partida, modoInput, dispatch }: FamiliarRowProps) {
-  const { displayValue, setLocalValue, handleFocus, handleBlur } = usePartidaInput({
+export const FamiliarRow = memo(function FamiliarRow({
+  goal, partida, modoInput, dispatch, recentAmounts, onAmountCommit,
+}: FamiliarRowProps) {
+  const { displayValue, setLocalValue, handleFocus, handleBlur, commitValue } = usePartidaInput({
     partida,
     modoInput,
     dispatch,
+    onCommit: onAmountCommit,
   });
 
+  const committedValue = modoInput === 'monto' ? partida.monto : partida.porcentaje;
+
   return (
-    <div className="space-y-1">
-      <div className="flex items-center gap-2">
-        <span className="flex-1 min-w-0 text-sm font-medium text-slate-700 truncate">
-          {familiar.nombre}
-        </span>
-        <div className="relative w-28">
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            value={displayValue}
-            onFocus={handleFocus}
-            onChange={e => setLocalValue(e.target.value)}
-            onBlur={handleBlur}
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 pr-7 text-sm text-right focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none">
-            {modoInput === 'monto' ? '€' : '%'}
-          </span>
-        </div>
-        <button
-          onClick={() => dispatch({ type: 'REMOVE_FAMILIAR', id: familiar.id })}
-          className="shrink-0 p-1.5 text-slate-400 hover:text-red-500 transition-colors"
-          aria-label="Eliminar familiar"
-        >
-          <Icon name={iconsMap.delete} size={14} />
-        </button>
-      </div>
-      <p className="text-xs text-slate-400 pl-0.5">
-        Saldo acumulado: <span className="font-medium text-slate-600">€ {familiar.saldoAcumulado.toFixed(2)}</span>
-      </p>
+    <div className="flex items-center gap-2 -mx-2 px-2 py-1 rounded-lg hover:bg-zinc-800 transition-colors">
+      <span className="flex-1 min-w-0 text-sm font-medium text-zinc-300 truncate">
+        {goal.name}
+      </span>
+      <span className="shrink-0 text-xs text-zinc-600 whitespace-nowrap">
+        · € {goal.accumulated.toFixed(2)} acumulado
+      </span>
+      <MontoInput
+        displayValue={displayValue}
+        committedValue={committedValue}
+        suffix={modoInput === 'monto' ? '€' : '%'}
+        step={modoInput === 'monto' ? 10 : 5}
+        recentAmounts={recentAmounts}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
+        onChange={setLocalValue}
+        onCommitValue={commitValue}
+      />
     </div>
   );
 });

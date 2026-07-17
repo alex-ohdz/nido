@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { Icon } from "@/components/ui";
+import { Icon, UndoToastStack } from "@/components/ui";
 import { iconsMap, fmtEUR } from "@/lib";
 import { GoalCard, AssignFundsModal, AddGoalModal } from "@/features/finanzas/components";
 import { useAhorros } from "@/features/finanzas/hooks/useAhorros";
@@ -20,6 +20,7 @@ export default function FinanzasAhorrosPage() {
     handleCreateGoal, handleEditGoal,
     handleAssignFunds: _assignFunds, handleSubmitFunds,
     handleToggleComplete, handleTogglePin, handleDelete,
+    pendingDeletes, undoDelete,
   } = useAhorros();
 
   const {
@@ -194,6 +195,8 @@ export default function FinanzasAhorrosPage() {
         goal={selectedGoal}
         accounts={accounts}
       />
+
+      <UndoToastStack items={pendingDeletes} onUndo={undoDelete} />
     </div>
   );
 }

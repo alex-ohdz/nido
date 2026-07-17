@@ -1,20 +1,70 @@
 'use client';
 
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Icon } from '@/components/ui';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Icon, UndoToastStack } from '@/components/ui';
 import { iconsMap } from '@/lib';
 import { useDistribuidor } from '../hooks/useDistribuidor';
 import { useNumberInput } from '../hooks/useNumberInput';
 import { PartidaRow } from './PartidaRow';
 import { FamiliarRow } from './FamiliarRow';
+import { AhorroRow } from './AhorroRow';
 import { DistribucionChart } from './DistribucionChart';
-import type { FamiliarId, PartidaFamiliar } from '../types';
+import { RepartirLibrePanel } from './RepartirLibrePanel';
+import { toPartidaId } from '../types';
+import type { PartidaId } from '../types';
+
+const DELETE_DELAY_MS = 5000;
+
+interface PendingDelete {
+  id: PartidaId;
+  tipo: 'categoria' | 'ahorro';
+  label: string;
+}
 
 export const DistribuidorPanel = memo(function DistribuidorPanel() {
-  const { state, dispatch, sinAsignar, guardar } = useDistribuidor();
+  const {
+    state, dispatch, sinAsignar, guardar, saving,
+    categories, goals, otherGoals, agregarFamiliar, loading,
+    persons, repartoRatios, repartirLibre, repartiendo,
+  } = useDistribuidor();
   const [nuevoFamiliar, setNuevoFamiliar] = useState('');
+  const [addingFamiliar, setAddingFamiliar] = useState(false);
   const [guardadoOk, setGuardadoOk] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [recentAmounts, setRecentAmounts] = useState<number[]>([]);
+  const [pendingDeletes, setPendingDeletes] = useState<PendingDelete[]>([]);
+  const deleteTimers = useRef(new Map<PartidaId, ReturnType<typeof setTimeout>>());
+
+  useEffect(() => {
+    const timers = deleteTimers.current;
+    return () => { timers.forEach(t => clearTimeout(t)); };
+  }, []);
+
+  const registerAmount = useCallback((valor: number) => {
+    if (!Number.isFinite(valor) || valor <= 0) return;
+    setRecentAmounts(prev => [valor, ...prev.filter(v => v !== valor)].slice(0, 3));
+  }, []);
+
+  const requestDelete = useCallback((id: PartidaId, tipo: PendingDelete['tipo'], label: string) => {
+    setPendingDeletes(prev => [...prev, { id, tipo, label }]);
+    const timer = setTimeout(() => {
+      dispatch({
+        type: tipo === 'categoria' ? 'REMOVE_PARTIDA_CATEGORIA' : 'REMOVE_PARTIDA_AHORRO',
+        id,
+      });
+      deleteTimers.current.delete(id);
+      setPendingDeletes(prev => prev.filter(p => p.id !== id));
+    }, DELETE_DELAY_MS);
+    deleteTimers.current.set(id, timer);
+  }, [dispatch]);
+
+  const undoDelete = useCallback((id: PartidaId) => {
+    const timer = deleteTimers.current.get(id);
+    if (timer) clearTimeout(timer);
+    deleteTimers.current.delete(id);
+    setPendingDeletes(prev => prev.filter(p => p.id !== id));
+  }, []);
+
+  const pendingIds = useMemo(() => new Set(pendingDeletes.map(p => p.id)), [pendingDeletes]);
   const {
     displayValue: montoDisplay,
     onChange: onMontoChange,
@@ -22,52 +72,68 @@ export const DistribuidorPanel = memo(function DistribuidorPanel() {
     handleBlur: onMontoBlur,
   } = useNumberInput(state.montoTotal, v => dispatch({ type: 'SET_MONTO_TOTAL', monto: v }));
 
-  useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current); }, []);
-
-  const categorias = useMemo(
-    () => state.partidas.filter(p => p.tipo === 'categoria'),
-    [state.partidas]
+  const usedCategoryIds = useMemo(
+    () => new Set(state.partidasCategoria.map(p => p.categoryId).filter(Boolean)),
+    [state.partidasCategoria]
   );
 
-  const familiaresPartidas = useMemo(
-    () => {
-      const map = new Map<FamiliarId, PartidaFamiliar>();
-      for (const p of state.partidas) {
-        if (p.tipo === 'familiar') map.set(p.familiarId, p);
-      }
-      return map;
-    },
-    [state.partidas]
+  const goalById = useMemo(() => new Map(goals.map(g => [g.id, g])), [goals]);
+
+  const usedGoalIds = useMemo(
+    () => new Set(state.partidasAhorro.map(p => p.goalId).filter(Boolean)),
+    [state.partidasAhorro]
   );
+
+  const totalAsignado = state.montoTotal - sinAsignar;
 
   const sinAsignarColor =
-    sinAsignar < -0.01 ? 'text-red-600 bg-red-50' :
-    Math.abs(sinAsignar) < 0.01 ? 'text-emerald-600 bg-emerald-50' :
-    'text-amber-600 bg-amber-50';
+    sinAsignar < -0.01 ? 'text-red-400' :
+    Math.abs(sinAsignar) < 0.01 ? 'text-lime-400' :
+    'text-amber-400';
 
-  function handleGuardar() {
-    guardar();
+  async function handleGuardar() {
+    await guardar();
     setGuardadoOk(true);
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => setGuardadoOk(false), 2000);
+    setTimeout(() => setGuardadoOk(false), 2000);
   }
 
-  function handleAddFamiliar() {
+  async function handleAddFamiliar() {
     const nombre = nuevoFamiliar.trim();
-    if (!nombre) return;
-    dispatch({ type: 'ADD_FAMILIAR', nombre });
-    setNuevoFamiliar('');
+    if (!nombre || addingFamiliar) return;
+    setAddingFamiliar(true);
+    try {
+      await agregarFamiliar(nombre);
+      setNuevoFamiliar('');
+    } finally {
+      setAddingFamiliar(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="rounded-xl border border-zinc-800/60 bg-zinc-900 h-14 animate-pulse" />
+        <div className="grid gap-6 lg:grid-cols-5">
+          <div className="lg:col-span-3 space-y-6">
+            <div className="rounded-xl border border-zinc-800/60 bg-zinc-900 h-40 animate-pulse" />
+            <div className="rounded-xl border border-zinc-800/60 bg-zinc-900 h-40 animate-pulse" />
+          </div>
+          <div className="lg:col-span-2 rounded-xl border border-zinc-800/60 bg-zinc-900 h-72 animate-pulse" />
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className="space-y-6">
-      {/* Monto total + modo toggle */}
-      <div className="rounded-xl border bg-white p-4 shadow-sm flex flex-wrap items-center gap-4">
-        <div className="flex items-center gap-2 flex-1 min-w-48">
-          <label className="text-sm font-medium text-slate-700 whitespace-nowrap">Monto total</label>
-          <div className="relative flex-1">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">€</span>
+      {/* Resumen compacto: monto total (editable) / asignado / sin asignar / modo de entrada */}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-zinc-800/60 bg-zinc-900 px-5 py-3">
+        <div className="flex items-center gap-2">
+          <label htmlFor="monto-total" className="text-xs text-zinc-500 whitespace-nowrap">Monto total</label>
+          <div className="relative">
+            <span className="absolute left-0 top-1/2 -translate-y-1/2 text-zinc-600 text-sm font-mono">€</span>
             <input
+              id="monto-total"
               type="number"
               min="0"
               step="0.01"
@@ -76,90 +142,150 @@ export const DistribuidorPanel = memo(function DistribuidorPanel() {
               onChange={onMontoChange}
               onBlur={onMontoBlur}
               placeholder="0.00"
-              className="w-full rounded-lg border border-slate-200 pl-7 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-24 bg-transparent pl-4 text-sm font-semibold font-mono tabular-nums text-zinc-100 border-b border-transparent focus:outline-none focus:border-lime-400 placeholder:text-zinc-700"
             />
           </div>
         </div>
-        <div className="flex rounded-lg border border-slate-200 overflow-hidden text-sm">
+
+        <div className="h-4 w-px bg-zinc-800" />
+
+        <div className="flex items-center gap-1.5 text-sm">
+          <span className="text-zinc-500">Asignado</span>
+          <span className="font-semibold font-mono tabular-nums text-zinc-200">€ {totalAsignado.toFixed(2)}</span>
+        </div>
+
+        <div className="h-4 w-px bg-zinc-800" />
+
+        <div className="flex items-center gap-1.5 text-sm">
+          <span className="text-zinc-500">Sin asignar</span>
+          <span className={`font-semibold font-mono tabular-nums ${sinAsignarColor}`}>€ {sinAsignar.toFixed(2)}</span>
+        </div>
+
+        <div className="ml-auto flex rounded-lg border border-zinc-700 overflow-hidden text-xs">
           <button
             onClick={() => dispatch({ type: 'SET_MODO', modo: 'monto' })}
-            className={`px-4 py-2 flex items-center gap-1.5 transition-colors ${
+            className={`px-3 py-1.5 flex items-center gap-1.5 transition-colors ${
               state.modoInput === 'monto'
-                ? 'bg-blue-600 text-white'
-                : 'text-slate-600 hover:bg-slate-50'
+                ? 'bg-zinc-100 text-zinc-950 font-semibold'
+                : 'text-zinc-400 hover:bg-zinc-800'
             }`}
           >
             <Icon name={iconsMap.income} size={13} />
-            € Monto
+            Monto
           </button>
           <button
             onClick={() => dispatch({ type: 'SET_MODO', modo: 'porcentaje' })}
-            className={`px-4 py-2 flex items-center gap-1.5 transition-colors border-l border-slate-200 ${
+            className={`px-3 py-1.5 flex items-center gap-1.5 transition-colors border-l border-zinc-700 ${
               state.modoInput === 'porcentaje'
-                ? 'bg-blue-600 text-white'
-                : 'text-slate-600 hover:bg-slate-50'
+                ? 'bg-zinc-100 text-zinc-950 font-semibold'
+                : 'text-zinc-400 hover:bg-zinc-800'
             }`}
           >
             <Icon name={iconsMap.percent} size={13} />
-            % Porcentaje
+            Porcentaje
           </button>
         </div>
-        <span className={`px-3 py-1.5 rounded-full text-sm font-semibold ${sinAsignarColor}`}>
-          Sin asignar: € {sinAsignar.toFixed(2)}
-        </span>
       </div>
 
       {/* Main content: rows + chart */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-5">
         {/* Left: categories + familiares */}
-        <div className="space-y-6">
+        <div className="lg:col-span-3 space-y-6">
           {/* Categorías */}
-          <div className="rounded-xl border bg-white p-4 shadow-sm space-y-3">
-            <h2 className="font-semibold text-slate-700 text-sm uppercase tracking-wide">Categorías</h2>
-            {categorias.length === 0 && (
-              <p className="text-sm text-slate-400 text-center py-2">Sin categorías</p>
+          <div className="rounded-xl border border-zinc-800/60 bg-zinc-900 p-5 space-y-1">
+            <h2 className="text-[10px] font-semibold tracking-widest uppercase text-zinc-500 mb-3">Categorías</h2>
+            {state.partidasCategoria.length === 0 && (
+              <p className="text-sm text-zinc-600 text-center py-2">Sin categorías</p>
             )}
-            {categorias.map(partida => (
+            {state.partidasCategoria.filter(p => !pendingIds.has(p.id)).map(partida => (
               <PartidaRow
                 key={partida.id}
                 partida={partida}
+                categories={categories}
+                usedCategoryIds={usedCategoryIds}
                 modoInput={state.modoInput}
                 dispatch={dispatch}
+                recentAmounts={recentAmounts}
+                onAmountCommit={registerAmount}
+                onDelete={() => requestDelete(
+                  partida.id,
+                  'categoria',
+                  categories.find(c => c.id === partida.categoryId)?.name ?? 'esta categoría'
+                )}
               />
             ))}
             <button
-              onClick={() => dispatch({ type: 'ADD_PARTIDA' })}
-              className="flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-700 transition-colors"
+              onClick={() => dispatch({ type: 'ADD_PARTIDA_CATEGORIA' })}
+              disabled={usedCategoryIds.size >= categories.length}
+              className="flex items-center gap-1.5 mt-2 px-3 py-1.5 text-sm text-zinc-300 bg-zinc-800 border border-zinc-700 rounded-lg hover:bg-zinc-700 hover:border-zinc-600 disabled:opacity-40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-400/40"
             >
               <Icon name={iconsMap.add} size={14} />
               Añadir categoría
             </button>
           </div>
 
+          {/* Ahorros */}
+          <div className="rounded-xl border border-zinc-800/60 bg-zinc-900 p-5 space-y-1">
+            <h2 className="text-[10px] font-semibold tracking-widest uppercase text-zinc-500 mb-3 flex items-center gap-1.5">
+              <Icon name={iconsMap.savings} size={12} className="text-zinc-600" />
+              Ahorros
+            </h2>
+            {state.partidasAhorro.length === 0 && (
+              <p className="text-sm text-zinc-600 text-center py-2">Sin metas de ahorro añadidas</p>
+            )}
+            {state.partidasAhorro.filter(p => !pendingIds.has(p.id)).map(partida => (
+              <AhorroRow
+                key={partida.id}
+                partida={partida}
+                goals={otherGoals}
+                usedGoalIds={usedGoalIds}
+                modoInput={state.modoInput}
+                dispatch={dispatch}
+                recentAmounts={recentAmounts}
+                onAmountCommit={registerAmount}
+                onDelete={() => requestDelete(
+                  partida.id,
+                  'ahorro',
+                  otherGoals.find(g => g.id === partida.goalId)?.name ?? 'esta meta'
+                )}
+              />
+            ))}
+            <button
+              onClick={() => dispatch({ type: 'ADD_PARTIDA_AHORRO' })}
+              disabled={usedGoalIds.size >= otherGoals.length}
+              className="flex items-center gap-1.5 mt-2 px-3 py-1.5 text-sm text-zinc-300 bg-zinc-800 border border-zinc-700 rounded-lg hover:bg-zinc-700 hover:border-zinc-600 disabled:opacity-40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-400/40"
+            >
+              <Icon name={iconsMap.add} size={14} />
+              Añadir ahorro
+            </button>
+          </div>
+
           {/* Familiares */}
-          <div className="rounded-xl border bg-white p-4 shadow-sm space-y-3">
-            <h2 className="font-semibold text-slate-700 text-sm uppercase tracking-wide flex items-center gap-2">
-              <Icon name={iconsMap.family} size={14} className="text-slate-500" />
+          <div className="rounded-xl border border-zinc-800/60 bg-zinc-900 p-5 space-y-1">
+            <h2 className="text-[10px] font-semibold tracking-widest uppercase text-zinc-500 mb-3 flex items-center gap-1.5">
+              <Icon name={iconsMap.family} size={12} className="text-zinc-600" />
               Familiares
             </h2>
-            {state.familiares.length === 0 && (
-              <p className="text-sm text-slate-400 text-center py-2">Sin familiares añadidos</p>
+            {state.partidasFamiliar.length === 0 && (
+              <p className="text-sm text-zinc-600 text-center py-2">Sin familiares añadidos</p>
             )}
-            {state.familiares.map(familiar => {
-              const partida = familiaresPartidas.get(familiar.id);
-              if (!partida) return null;
+            {state.partidasFamiliar.map(partida => {
+              const goal = goalById.get(partida.goalId);
+              if (!goal) return null;
               return (
                 <FamiliarRow
-                  key={familiar.id}
-                  familiar={familiar}
+                  key={partida.id}
+                  goal={goal}
                   partida={partida}
                   modoInput={state.modoInput}
                   dispatch={dispatch}
+                  recentAmounts={recentAmounts}
+                  onAmountCommit={registerAmount}
                 />
               );
             })}
             {/* Add familiar input */}
-            <div className="flex gap-2 pt-1">
+            <div className="flex gap-2 pt-2">
               <input
                 type="text"
                 value={nuevoFamiliar}
@@ -167,23 +293,33 @@ export const DistribuidorPanel = memo(function DistribuidorPanel() {
                 onKeyDown={e => e.key === 'Enter' && handleAddFamiliar()}
                 placeholder="Nombre del familiar"
                 maxLength={50}
-                className="flex-1 min-w-0 rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                disabled={addingFamiliar}
+                className="flex-1 min-w-0 rounded-lg border border-zinc-700 bg-zinc-950 text-zinc-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-lime-400 disabled:opacity-40"
               />
               <button
                 onClick={handleAddFamiliar}
-                disabled={!nuevoFamiliar.trim()}
-                className="flex items-center gap-1.5 px-3 py-2 text-sm text-blue-600 hover:text-blue-700 disabled:opacity-40 transition-colors"
+                disabled={!nuevoFamiliar.trim() || addingFamiliar}
+                className="flex items-center gap-1.5 px-3 py-2 text-sm text-zinc-300 bg-zinc-800 border border-zinc-700 rounded-lg hover:bg-zinc-700 hover:border-zinc-600 disabled:opacity-40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-400/40"
               >
                 <Icon name={iconsMap.add} size={14} />
                 Añadir
               </button>
             </div>
           </div>
+
+          {/* Repartir sin asignar */}
+          <RepartirLibrePanel
+            persons={persons}
+            repartoRatios={repartoRatios}
+            sinAsignar={sinAsignar}
+            repartiendo={repartiendo}
+            onRepartir={repartirLibre}
+          />
         </div>
 
         {/* Right: chart */}
-        <div>
-          <DistribucionChart state={state} sinAsignar={sinAsignar} />
+        <div className="lg:col-span-2">
+          <DistribucionChart state={state} sinAsignar={sinAsignar} categories={categories} goals={goals} />
         </div>
       </div>
 
@@ -191,16 +327,19 @@ export const DistribuidorPanel = memo(function DistribuidorPanel() {
       <div className="flex justify-end">
         <button
           onClick={handleGuardar}
-          className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+          disabled={saving}
+          className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold transition-all disabled:opacity-60 ${
             guardadoOk
-              ? 'bg-emerald-600 text-white'
-              : 'bg-blue-600 hover:bg-blue-700 text-white'
+              ? 'bg-emerald-400 text-zinc-950'
+              : 'bg-lime-400 hover:bg-lime-300 text-zinc-950'
           }`}
         >
           <Icon name={guardadoOk ? iconsMap.success : iconsMap.savings} size={16} />
-          {guardadoOk ? 'Guardado' : 'Guardar distribución'}
+          {saving ? 'Guardando…' : guardadoOk ? 'Guardado' : 'Guardar distribución'}
         </button>
       </div>
+
+      <UndoToastStack items={pendingDeletes} onUndo={id => undoDelete(toPartidaId(id))} />
     </div>
   );
 });
