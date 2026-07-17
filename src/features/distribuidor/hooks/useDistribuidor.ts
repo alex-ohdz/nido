@@ -1,154 +1,196 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
-import type {
-  DistribuidorAction,
-  DistribuidorState,
-  Familiar,
-  FamiliarId,
-  PartidaCategoria,
-  PartidaFamiliar,
-  PartidaId,
-} from '../types';
-import { loadState, saveState } from '../lib/storage';
-
-const DEFAULT_STATE: DistribuidorState = {
-  montoTotal: 0,
-  modoInput: 'monto',
-  partidas: [
-    { id: '1' as PartidaId, nombre: 'Ahorro', monto: 0, porcentaje: 0, tipo: 'categoria' },
-    { id: '2' as PartidaId, nombre: 'Gastos fijos', monto: 0, porcentaje: 0, tipo: 'categoria' },
-  ],
-  familiares: [],
-};
-
-export function reducer(state: DistribuidorState, action: DistribuidorAction): DistribuidorState {
-  switch (action.type) {
-    case 'SET_MONTO_TOTAL': {
-      const partidas = state.modoInput === 'monto'
-        ? state.partidas.map(p => ({
-            ...p,
-            porcentaje: action.monto > 0 ? (p.monto / action.monto) * 100 : 0,
-          }))
-        : state.partidas.map(p => ({ ...p, monto: (p.porcentaje / 100) * action.monto }));
-      return { ...state, montoTotal: action.monto, partidas };
-    }
-
-    case 'SET_MODO':
-      return { ...state, modoInput: action.modo };
-
-    case 'ADD_PARTIDA': {
-      const partida: PartidaCategoria = {
-        id: crypto.randomUUID() as PartidaId,
-        nombre: 'Nueva categoría',
-        monto: 0,
-        porcentaje: 0,
-        tipo: 'categoria',
-      };
-      return { ...state, partidas: [...state.partidas, partida] };
-    }
-
-    case 'REMOVE_PARTIDA':
-      return { ...state, partidas: state.partidas.filter(p => p.id !== action.id) };
-
-    case 'UPDATE_PARTIDA_NOMBRE':
-      return {
-        ...state,
-        partidas: state.partidas.map(p =>
-          p.id === action.id ? { ...p, nombre: action.nombre } : p
-        ),
-      };
-
-    case 'UPDATE_PARTIDA_VALOR': {
-      const partidas = state.partidas.map(p => {
-        if (p.id !== action.id) return p;
-        if (state.modoInput === 'monto') {
-          const porcentaje = state.montoTotal > 0 ? (action.valor / state.montoTotal) * 100 : 0;
-          return { ...p, monto: action.valor, porcentaje };
-        } else {
-          const monto = (action.valor / 100) * state.montoTotal;
-          return { ...p, porcentaje: action.valor, monto };
-        }
-      });
-      return { ...state, partidas };
-    }
-
-    case 'ADD_FAMILIAR': {
-      const familiarId = crypto.randomUUID() as FamiliarId;
-      const familiar: Familiar = { id: familiarId, nombre: action.nombre, saldoAcumulado: 0 };
-      const partida: PartidaFamiliar = {
-        id: crypto.randomUUID() as PartidaId,
-        nombre: action.nombre,
-        monto: 0,
-        porcentaje: 0,
-        tipo: 'familiar',
-        familiarId,
-      };
-      return {
-        ...state,
-        familiares: [...state.familiares, familiar],
-        partidas: [...state.partidas, partida],
-      };
-    }
-
-    case 'REMOVE_FAMILIAR':
-      return {
-        ...state,
-        familiares: state.familiares.filter(f => f.id !== action.id),
-        partidas: state.partidas.filter(
-          p => p.tipo !== 'familiar' || p.familiarId !== action.id
-        ),
-      };
-
-    case 'GUARDAR': {
-      const montoByFamiliarId = new Map<FamiliarId, number>();
-      for (const p of state.partidas) {
-        if (p.tipo === 'familiar') montoByFamiliarId.set(p.familiarId, p.monto);
-      }
-      const familiares = state.familiares.map(f => {
-        const monto = montoByFamiliarId.get(f.id);
-        return monto !== undefined ? { ...f, saldoAcumulado: f.saldoAcumulado + monto } : f;
-      });
-      const partidas = state.partidas.map(p => ({ ...p, monto: 0, porcentaje: 0 }));
-      return { ...state, montoTotal: 0, familiares, partidas };
-    }
-
-    default:
-      return state;
-  }
-}
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useHousehold } from '@/contexts';
+import { getCategories } from '@/features/finanzas/api/categories';
+import { getSavingsGoals, createSavingsGoal, getOrCreatePersonLibreGoal } from '@/features/finanzas/api/goals';
+import { getPersons } from '@/features/finanzas/api/persons';
+import { getRepartoRatios, saveRepartoRatio } from '@/features/finanzas/api/reparto';
+import { guardarDistribucion, getUltimaDistribucion } from '../api/distribuciones';
+import { qk } from '@/lib/queryKeys';
+import { INIT_STATE, reducer } from './reducer';
 
 export function useDistribuidor() {
-  const [state, dispatch] = useReducer(reducer, undefined, () => loadState() ?? DEFAULT_STATE);
-  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const stateRef = useRef(state);
-  useEffect(() => {
-    stateRef.current = state;
+  const { householdId } = useHousehold();
+  const queryClient = useQueryClient();
+  const [state, dispatch] = useReducer(reducer, INIT_STATE);
+  const [saving, setSaving] = useState(false);
+  const [repartiendo, setRepartiendo] = useState(false);
+  const hasPrefilledRef = useRef(false);
+
+  const { data: categories = [], isPending: loadingCategories } = useQuery({
+    queryKey: qk.categories(householdId),
+    queryFn: () => getCategories().then(d => d ?? []),
+    enabled: !!householdId,
   });
 
+  const { data: goals = [], isPending: loadingGoals } = useQuery({
+    queryKey: qk.goals(householdId),
+    queryFn: () => getSavingsGoals().then(d => d ?? []),
+    enabled: !!householdId,
+  });
+
+  const { data: persons = [], isPending: loadingPersons } = useQuery({
+    queryKey: qk.persons(householdId),
+    queryFn: () => getPersons().then(d => d ?? []),
+    enabled: !!householdId,
+  });
+
+  const { data: repartoRatios = [] } = useQuery({
+    queryKey: qk.repartoRatios(householdId),
+    queryFn: () => getRepartoRatios().then(d => d ?? []),
+    enabled: !!householdId,
+  });
+
+  const { data: ultimaDistribucion, isPending: loadingUltima } = useQuery({
+    queryKey: qk.ultimaDistribucion(householdId),
+    queryFn: () => getUltimaDistribucion(householdId),
+    enabled: !!householdId,
+  });
+
+  const familiarGoals = useMemo(() => goals.filter(g => g.es_familiar), [goals]);
+  const otherGoals = useMemo(() => goals.filter(g => !g.es_familiar), [goals]);
+
   useEffect(() => {
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = setTimeout(() => {
-      const result = saveState(state);
-      if (!result.ok) console.warn('[distribuidor] saveState failed:', result.error);
-    }, 500);
-    return () => { if (saveTimerRef.current) clearTimeout(saveTimerRef.current); };
+    if (loadingGoals) return;
+    dispatch({ type: 'SYNC_FAMILIARES', goalIds: familiarGoals.map(g => g.id) });
+  }, [familiarGoals, loadingGoals]);
+
+  useEffect(() => {
+    if (hasPrefilledRef.current) return;
+    if (loadingCategories || loadingGoals || loadingUltima) return;
+    if (!ultimaDistribucion) return;
+    hasPrefilledRef.current = true;
+
+    const categoryIds = new Set(categories.map(c => c.id));
+    const goalIds = new Set(goals.map(g => g.id));
+
+    const categoria = ultimaDistribucion.partidas
+      .filter(p => p.tipo === 'categoria' && p.category_id && categoryIds.has(p.category_id))
+      .map(p => ({ categoryId: p.category_id as string, monto: p.monto, porcentaje: p.porcentaje }));
+
+    const familiarEntries = ultimaDistribucion.partidas
+      .filter(p => p.tipo === 'familiar' && p.goal_id && goalIds.has(p.goal_id))
+      .map(p => ({ goalId: p.goal_id as string, monto: p.monto, porcentaje: p.porcentaje }));
+
+    const familiarGoalIds = new Set(familiarGoals.map(g => g.id));
+    const familiar = familiarEntries.filter(f => familiarGoalIds.has(f.goalId));
+    const ahorro = familiarEntries.filter(f => !familiarGoalIds.has(f.goalId));
+
+    dispatch({ type: 'PREFILL', montoTotal: ultimaDistribucion.montoTotal, categoria, familiar, ahorro });
+  }, [ultimaDistribucion, categories, goals, familiarGoals, loadingCategories, loadingGoals, loadingUltima]);
+
+  const sinAsignar = useMemo(() => {
+    const asignado =
+      state.partidasCategoria.reduce((s, p) => s + p.monto, 0) +
+      state.partidasFamiliar.reduce((s, p) => s + p.monto, 0) +
+      state.partidasAhorro.reduce((s, p) => s + p.monto, 0);
+    return state.montoTotal - asignado;
   }, [state]);
 
-  // Flush any pending save so in-flight changes are not lost on unmount.
-  useEffect(() => {
-    return () => {
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-      saveState(stateRef.current);
-    };
-  }, []);
+  const invalidateGoals = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: qk.goals(householdId) });
+  }, [queryClient, householdId]);
 
-  const sinAsignar = useMemo(
-    () => state.montoTotal - state.partidas.reduce((s, p) => s + p.monto, 0),
-    [state.montoTotal, state.partidas]
-  );
+  const agregarFamiliar = useCallback(async (nombre: string) => {
+    if (!householdId) return;
+    await createSavingsGoal(householdId, {
+      name: nombre,
+      description: null,
+      target: null,
+      due_date: null,
+      priority: 'medium',
+      es_familiar: true,
+      person_id: null,
+    });
+    invalidateGoals();
+  }, [householdId, invalidateGoals]);
 
-  const guardar = useCallback(() => dispatch({ type: 'GUARDAR' }), []);
+  const repartirLibre = useCallback(async (selections: { personId: string; ratio: number }[]) => {
+    if (!householdId || repartiendo) return;
+    setRepartiendo(true);
+    try {
+      const activas = selections.filter(s => s.ratio > 0);
+      const entries = await Promise.all(activas.map(async (s) => {
+        const person = persons.find(p => p.id === s.personId);
+        if (!person) throw new Error('Persona no encontrada');
+        const goal = await getOrCreatePersonLibreGoal(householdId, s.personId, person.name);
+        const monto = Math.round(sinAsignar * (s.ratio / 100) * 100) / 100;
+        return { goalId: goal.id, monto };
+      }));
 
-  return { state, dispatch, sinAsignar, guardar };
+      dispatch({ type: 'APPLY_REPARTO', entries });
+
+      await Promise.all(activas.map(s => saveRepartoRatio(householdId, s.personId, s.ratio)));
+
+      invalidateGoals();
+      void queryClient.invalidateQueries({ queryKey: qk.repartoRatios(householdId) });
+    } finally {
+      setRepartiendo(false);
+    }
+  }, [householdId, repartiendo, persons, sinAsignar, invalidateGoals, queryClient]);
+
+  const guardar = useCallback(async () => {
+    if (!householdId || saving) return;
+    setSaving(true);
+    try {
+      const partidas = [
+        ...state.partidasCategoria
+          .filter(p => p.categoryId)
+          .map(p => ({
+            tipo: 'categoria' as const,
+            category_id: p.categoryId,
+            goal_id: null,
+            nombre: categories.find(c => c.id === p.categoryId)?.name ?? '',
+            monto: p.monto,
+            porcentaje: p.porcentaje,
+          })),
+        ...state.partidasFamiliar.map(p => ({
+          tipo: 'familiar' as const,
+          category_id: null,
+          goal_id: p.goalId,
+          nombre: goals.find(g => g.id === p.goalId)?.name ?? '',
+          monto: p.monto,
+          porcentaje: p.porcentaje,
+        })),
+        ...state.partidasAhorro
+          .filter(p => p.goalId)
+          .map(p => ({
+            tipo: 'familiar' as const,
+            category_id: null,
+            goal_id: p.goalId,
+            nombre: goals.find(g => g.id === p.goalId)?.name ?? '',
+            monto: p.monto,
+            porcentaje: p.porcentaje,
+          })),
+      ];
+
+      await guardarDistribucion(householdId, state.montoTotal, partidas);
+
+      dispatch({ type: 'RESET' });
+      invalidateGoals();
+      void queryClient.invalidateQueries({ queryKey: qk.ultimaDistribucion(householdId) });
+    } finally {
+      setSaving(false);
+    }
+  }, [householdId, saving, state, categories, goals, invalidateGoals, queryClient]);
+
+  return {
+    state,
+    dispatch,
+    sinAsignar,
+    guardar,
+    saving,
+    categories,
+    goals,
+    familiarGoals,
+    otherGoals,
+    persons,
+    repartoRatios,
+    repartirLibre,
+    repartiendo,
+    agregarFamiliar,
+    loading: !householdId || loadingCategories || loadingGoals || loadingPersons,
+  };
 }

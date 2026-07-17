@@ -162,8 +162,15 @@ export function useCuentas(): UseCuentasReturn {
     try {
       await deletePerson(personConfirm.personId);
       invalidatePersons();
-    } catch {
-      setAlertDialog({ isOpen: true, title: "Error al eliminar", message: "No se puede eliminar esta persona porque tiene transacciones asociadas.", type: "error" });
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : "";
+      setAlertDialog({
+        isOpen: true, title: "Error al eliminar",
+        message: msg.includes("saldo libre")
+          ? msg
+          : "No se puede eliminar esta persona porque tiene transacciones asociadas.",
+        type: "error",
+      });
     }
   }, [personConfirm.personId, invalidatePersons]);
 

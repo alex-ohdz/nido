@@ -10,6 +10,8 @@ export type Json =
   | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "14.5"
   }
@@ -175,6 +177,113 @@ export type Database = {
           },
         ]
       }
+      distribucion_partidas: {
+        Row: {
+          category_id: string | null
+          created_at: string
+          distribucion_id: string
+          goal_id: string | null
+          household_id: string
+          id: string
+          monto: number
+          nombre: string
+          porcentaje: number
+          tipo: string
+        }
+        Insert: {
+          category_id?: string | null
+          created_at?: string
+          distribucion_id: string
+          goal_id?: string | null
+          household_id: string
+          id?: string
+          monto: number
+          nombre: string
+          porcentaje: number
+          tipo: string
+        }
+        Update: {
+          category_id?: string | null
+          created_at?: string
+          distribucion_id?: string
+          goal_id?: string | null
+          household_id?: string
+          id?: string
+          monto?: number
+          nombre?: string
+          porcentaje?: number
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "distribucion_partidas_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "savings_goals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "distribucion_partidas_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "distribucion_partidas_distribucion_id_fkey"
+            columns: ["distribucion_id"]
+            isOneToOne: false
+            referencedRelation: "distribuciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "distribucion_partidas_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      distribuciones: {
+        Row: {
+          created_at: string
+          household_id: string
+          id: string
+          monto_total: number
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          household_id: string
+          id?: string
+          monto_total: number
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          household_id?: string
+          id?: string
+          monto_total?: number
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "distribuciones_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "distribuciones_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       household_invitations: {
         Row: {
           accepted_at: string | null
@@ -320,6 +429,45 @@ export type Database = {
           },
         ]
       }
+      reparto_ratios: {
+        Row: {
+          household_id: string
+          id: string
+          person_id: string
+          ratio: number
+          updated_at: string
+        }
+        Insert: {
+          household_id: string
+          id?: string
+          person_id: string
+          ratio: number
+          updated_at?: string
+        }
+        Update: {
+          household_id?: string
+          id?: string
+          person_id?: string
+          ratio?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reparto_ratios_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reparto_ratios_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "persons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       savings_goals: {
         Row: {
           accumulated: number
@@ -328,10 +476,12 @@ export type Database = {
           created_at: string
           description: string | null
           due_date: string | null
+          es_familiar: boolean
           household_id: string
           icon: string
           id: string
           name: string
+          person_id: string | null
           pinned: boolean
           priority: Database["public"]["Enums"]["priority_level"]
           target: number | null
@@ -345,10 +495,12 @@ export type Database = {
           created_at?: string
           description?: string | null
           due_date?: string | null
+          es_familiar?: boolean
           household_id: string
           icon?: string
           id?: string
           name: string
+          person_id?: string | null
           pinned?: boolean
           priority?: Database["public"]["Enums"]["priority_level"]
           target?: number | null
@@ -362,10 +514,12 @@ export type Database = {
           created_at?: string
           description?: string | null
           due_date?: string | null
+          es_familiar?: boolean
           household_id?: string
           icon?: string
           id?: string
           name?: string
+          person_id?: string | null
           pinned?: boolean
           priority?: Database["public"]["Enums"]["priority_level"]
           target?: number | null
@@ -378,6 +532,13 @@ export type Database = {
             columns: ["household_id"]
             isOneToOne: false
             referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "savings_goals_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "persons"
             referencedColumns: ["id"]
           },
           {
@@ -667,32 +828,30 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_household_invitation: {
+        Args: { p_migrate_data?: boolean; p_token: string }
+        Returns: Json
+      }
       active_household_id: { Args: never; Returns: string }
       get_household_member_info: {
         Args: { p_household_id: string }
-        Returns: Array<{
-          member_id:    string
-          user_id:      string
-          role:         string
-          joined_at:    string
-          email:        string
-          display_name: string
-        }>
-      }
-      get_invitation_by_token: {
-        Args: { p_token: string }
         Returns: {
-          id:             string
-          household_id:   string
-          household_name: string
-          invited_email:  string
-          role:           string
-          expires_at:     string
-        } | null
+          display_name: string
+          email: string
+          joined_at: string
+          member_id: string
+          role: string
+          user_id: string
+        }[]
       }
-      accept_household_invitation: {
-        Args: { p_token: string; p_migrate_data: boolean }
-        Returns: Json
+      get_invitation_by_token: { Args: { p_token: string }; Returns: Json }
+      guardar_distribucion: {
+        Args: {
+          p_household_id: string
+          p_monto_total: number
+          p_partidas: Json
+        }
+        Returns: string
       }
       recalculate_account_balance: {
         Args: { account_uuid: string }

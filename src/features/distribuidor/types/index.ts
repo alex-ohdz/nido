@@ -1,26 +1,19 @@
-export type FamiliarId = string & { readonly __brand: 'FamiliarId' };
-export type PartidaId  = string & { readonly __brand: 'PartidaId' };
-
-export interface Familiar {
-  id: FamiliarId;
-  nombre: string;
-  saldoAcumulado: number;
-}
+export type PartidaId = string & { readonly __brand: 'PartidaId' };
 
 interface PartidaBase {
   id: PartidaId;
-  nombre: string;
   monto: number;
   porcentaje: number;
 }
 
 export interface PartidaCategoria extends PartidaBase {
   tipo: 'categoria';
+  categoryId: string;
 }
 
 export interface PartidaFamiliar extends PartidaBase {
   tipo: 'familiar';
-  familiarId: FamiliarId;
+  goalId: string;
 }
 
 export type Partida = PartidaCategoria | PartidaFamiliar;
@@ -28,20 +21,30 @@ export type Partida = PartidaCategoria | PartidaFamiliar;
 export interface DistribuidorState {
   montoTotal: number;
   modoInput: 'porcentaje' | 'monto';
-  partidas: Partida[];
-  familiares: Familiar[];
+  partidasCategoria: PartidaCategoria[];
+  partidasFamiliar: PartidaFamiliar[];
+  partidasAhorro: PartidaFamiliar[];
 }
 
 export type DistribuidorAction =
   | { type: 'SET_MONTO_TOTAL'; monto: number }
   | { type: 'SET_MODO'; modo: 'porcentaje' | 'monto' }
-  | { type: 'ADD_PARTIDA' }
-  | { type: 'REMOVE_PARTIDA'; id: PartidaId }
-  | { type: 'UPDATE_PARTIDA_NOMBRE'; id: PartidaId; nombre: string }
+  | { type: 'ADD_PARTIDA_CATEGORIA' }
+  | { type: 'REMOVE_PARTIDA_CATEGORIA'; id: PartidaId }
+  | { type: 'SET_PARTIDA_CATEGORIA'; id: PartidaId; categoryId: string }
+  | { type: 'ADD_PARTIDA_AHORRO' }
+  | { type: 'REMOVE_PARTIDA_AHORRO'; id: PartidaId }
+  | { type: 'SET_PARTIDA_AHORRO'; id: PartidaId; goalId: string }
   | { type: 'UPDATE_PARTIDA_VALOR'; id: PartidaId; valor: number }
-  | { type: 'ADD_FAMILIAR'; nombre: string }
-  | { type: 'REMOVE_FAMILIAR'; id: FamiliarId }
-  | { type: 'GUARDAR' };
+  | { type: 'SYNC_FAMILIARES'; goalIds: string[] }
+  | { type: 'APPLY_REPARTO'; entries: { goalId: string; monto: number }[] }
+  | {
+      type: 'PREFILL';
+      montoTotal: number;
+      categoria: { categoryId: string; monto: number; porcentaje: number }[];
+      familiar: { goalId: string; monto: number; porcentaje: number }[];
+      ahorro: { goalId: string; monto: number; porcentaje: number }[];
+    }
+  | { type: 'RESET' };
 
 export const toPartidaId = (s: string): PartidaId => s as PartidaId;
-export const toFamiliarId = (s: string): FamiliarId => s as FamiliarId;

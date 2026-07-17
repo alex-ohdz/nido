@@ -63,6 +63,7 @@ export type Transaction = Database['public']['Tables']['transactions']['Row'];
 export type Budget = Database['public']['Tables']['budgets']['Row'];
 export type SavingsGoal = Database['public']['Tables']['savings_goals']['Row'];
 export type SavingsTransaction = Database['public']['Tables']['savings_transactions']['Row'];
+export type RepartoRatio = Database['public']['Tables']['reparto_ratios']['Row'];
 export type Settings = Database['public']['Tables']['settings']['Row'];
 
 // Insert types (for creating new records)

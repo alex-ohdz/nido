@@ -68,6 +68,15 @@ export function FinanzasLayout({ children }: FinanzasLayoutProps) {
         footer={
           <div className="border-t border-zinc-800/60 px-2 py-2 space-y-0.5">
 
+            {/* Distribuidor */}
+            <FinanzasSidebarItem
+              icon={iconsMap.distribuidor}
+              label="Distribuidor"
+              href="/finanzas/distribuidor"
+              isActive={normalizedPath === "/finanzas/distribuidor"}
+              isCollapsed={!sidebarOpen}
+            />
+
             {/* Configuración */}
             <FinanzasSidebarItem
               icon={iconsMap.settings}

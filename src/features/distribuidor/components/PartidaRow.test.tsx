@@ -3,46 +3,53 @@ import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import { PartidaRow } from './PartidaRow';
 import { toPartidaId } from '../types';
+import type { Category } from '@/features/finanzas/types';
 
 vi.mock('@/components/ui', () => ({ Icon: () => null }));
-vi.mock('@/lib', () => ({ iconsMap: { delete: 'delete' } }));
+vi.mock('@/lib', () => ({ iconsMap: { delete: 'delete', add: 'add', remove: 'remove' } }));
 
 const partida = {
   id: toPartidaId('p1'),
-  nombre: 'Ahorro',
+  categoryId: 'cat-ahorro',
   monto: 200,
   porcentaje: 20,
   tipo: 'categoria' as const,
 };
 
+const categories = [
+  { id: 'cat-ahorro', name: 'Ahorro' },
+  { id: 'cat-ocio', name: 'Ocio' },
+] as Category[];
+
 describe('PartidaRow', () => {
-  it('muestra nombre y valor en modo monto', () => {
-    render(<PartidaRow partida={partida} modoInput="monto" dispatch={vi.fn()} />);
-    expect(screen.getByDisplayValue('Ahorro')).toBeInTheDocument();
+  it('muestra la categoría elegida y el valor en modo monto', () => {
+    render(<PartidaRow partida={partida} categories={categories} usedCategoryIds={new Set(['cat-ahorro'])} modoInput="monto" dispatch={vi.fn()} recentAmounts={[]} onAmountCommit={vi.fn()} onDelete={vi.fn()} />);
+    expect(screen.getByRole('combobox')).toHaveValue('cat-ahorro');
     expect(screen.getByDisplayValue('200.00')).toBeInTheDocument();
   });
 
   it('muestra el porcentaje en modo porcentaje', () => {
-    render(<PartidaRow partida={partida} modoInput="porcentaje" dispatch={vi.fn()} />);
+    render(<PartidaRow partida={partida} categories={categories} usedCategoryIds={new Set(['cat-ahorro'])} modoInput="porcentaje" dispatch={vi.fn()} recentAmounts={[]} onAmountCommit={vi.fn()} onDelete={vi.fn()} />);
     expect(screen.getByDisplayValue('20.00')).toBeInTheDocument();
   });
 
-  it('despacha UPDATE_PARTIDA_NOMBRE al editar el nombre', async () => {
+  it('despacha SET_PARTIDA_CATEGORIA al elegir otra categoría', async () => {
     const dispatch = vi.fn();
     const user = userEvent.setup();
-    render(<PartidaRow partida={partida} modoInput="monto" dispatch={dispatch} />);
-    const input = screen.getByDisplayValue('Ahorro');
-    await user.tripleClick(input);
-    await user.type(input, 'Ocio');
-    expect(dispatch).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'UPDATE_PARTIDA_NOMBRE', id: 'p1' })
-    );
+    render(<PartidaRow partida={partida} categories={categories} usedCategoryIds={new Set(['cat-ahorro'])} modoInput="monto" dispatch={dispatch} recentAmounts={[]} onAmountCommit={vi.fn()} onDelete={vi.fn()} />);
+    await user.selectOptions(screen.getByRole('combobox'), 'cat-ocio');
+    expect(dispatch).toHaveBeenCalledWith({ type: 'SET_PARTIDA_CATEGORIA', id: 'p1', categoryId: 'cat-ocio' });
+  });
+
+  it('oculta categorías ya usadas por otras partidas', () => {
+    render(<PartidaRow partida={partida} categories={categories} usedCategoryIds={new Set(['cat-ahorro', 'cat-ocio'])} modoInput="monto" dispatch={vi.fn()} recentAmounts={[]} onAmountCommit={vi.fn()} onDelete={vi.fn()} />);
+    expect(screen.queryByRole('option', { name: 'Ocio' })).not.toBeInTheDocument();
   });
 
   it('despacha UPDATE_PARTIDA_VALOR al salir del campo numérico', async () => {
     const dispatch = vi.fn();
     const user = userEvent.setup();
-    render(<PartidaRow partida={partida} modoInput="monto" dispatch={dispatch} />);
+    render(<PartidaRow partida={partida} categories={categories} usedCategoryIds={new Set(['cat-ahorro'])} modoInput="monto" dispatch={dispatch} recentAmounts={[]} onAmountCommit={vi.fn()} onDelete={vi.fn()} />);
     const numInput = screen.getByDisplayValue('200.00');
     await user.click(numInput);
     await user.clear(numInput);
@@ -56,7 +63,7 @@ describe('PartidaRow', () => {
   it('despacha valor 0 para entrada vacía al perder el foco', async () => {
     const dispatch = vi.fn();
     const user = userEvent.setup();
-    render(<PartidaRow partida={partida} modoInput="monto" dispatch={dispatch} />);
+    render(<PartidaRow partida={partida} categories={categories} usedCategoryIds={new Set(['cat-ahorro'])} modoInput="monto" dispatch={dispatch} recentAmounts={[]} onAmountCommit={vi.fn()} onDelete={vi.fn()} />);
     const numInput = screen.getByDisplayValue('200.00');
     await user.click(numInput);
     await user.clear(numInput);
@@ -66,11 +73,11 @@ describe('PartidaRow', () => {
     );
   });
 
-  it('despacha REMOVE_PARTIDA al pulsar el botón eliminar', async () => {
-    const dispatch = vi.fn();
+  it('llama a onDelete al pulsar el botón eliminar', async () => {
+    const onDelete = vi.fn();
     const user = userEvent.setup();
-    render(<PartidaRow partida={partida} modoInput="monto" dispatch={dispatch} />);
+    render(<PartidaRow partida={partida} categories={categories} usedCategoryIds={new Set(['cat-ahorro'])} modoInput="monto" dispatch={vi.fn()} recentAmounts={[]} onAmountCommit={vi.fn()} onDelete={onDelete} />);
     await user.click(screen.getByRole('button', { name: /eliminar/i }));
-    expect(dispatch).toHaveBeenCalledWith({ type: 'REMOVE_PARTIDA', id: 'p1' });
+    expect(onDelete).toHaveBeenCalledTimes(1);
   });
 });

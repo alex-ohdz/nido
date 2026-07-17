@@ -10,6 +10,8 @@ export const qk = {
   accounts:       (uid: string)                => ["accounts",        uid]        as const,
   categories:     (uid: string)                => ["categories",      uid]        as const,
   persons:        (uid: string)                => ["persons",         uid]        as const,
+  repartoRatios:  (uid: string)                => ["repartoRatios",   uid]        as const,
+  ultimaDistribucion: (uid: string)            => ["ultimaDistribucion", uid]     as const,
   transactions:   (uid: string)                => ["transactions",    uid]        as const,
   budgets:        (uid: string, month: string) => ["budgets",         uid, month] as const,
 };
