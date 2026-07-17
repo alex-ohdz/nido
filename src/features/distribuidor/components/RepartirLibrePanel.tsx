@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Icon } from '@/components/ui';
 import { iconsMap } from '@/lib';
+import { EPSILON_ASIGNACION } from '../types';
 import type { Person, RepartoRatio } from '@/features/finanzas/types';
 
 interface RepartirLibrePanelProps {
@@ -10,7 +11,7 @@ interface RepartirLibrePanelProps {
   repartoRatios: RepartoRatio[];
   sinAsignar: number;
   repartiendo: boolean;
-  onRepartir: (selections: { personId: string; ratio: number }[]) => Promise<void>;
+  onRepartir: (selections: { personId: string; ratio: number }[]) => Promise<boolean>;
 }
 
 export function RepartirLibrePanel({ persons, repartoRatios, sinAsignar, repartiendo, onRepartir }: RepartirLibrePanelProps) {
@@ -47,8 +48,8 @@ export function RepartirLibrePanel({ persons, repartoRatios, sinAsignar, reparti
   const totalRatio = activeSelections.reduce((s, { sel }) => s + sel.ratio, 0);
 
   async function handleConfirm() {
-    await onRepartir(activeSelections.map(({ person, sel }) => ({ personId: person.id, ratio: sel.ratio })));
-    setOpen(false);
+    const ok = await onRepartir(activeSelections.map(({ person, sel }) => ({ personId: person.id, ratio: sel.ratio })));
+    if (ok) setOpen(false);
   }
 
   if (persons.length === 0) return null;
@@ -57,7 +58,7 @@ export function RepartirLibrePanel({ persons, repartoRatios, sinAsignar, reparti
     return (
       <button
         onClick={() => setOpen(true)}
-        disabled={sinAsignar <= 0.01}
+        disabled={sinAsignar <= EPSILON_ASIGNACION}
         className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-zinc-300 bg-zinc-800 border border-zinc-700 rounded-lg hover:bg-zinc-700 hover:border-zinc-600 disabled:opacity-40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-400/40"
       >
         <Icon name={iconsMap.family} size={14} />
@@ -107,6 +108,7 @@ export function RepartirLibrePanel({ persons, repartoRatios, sinAsignar, reparti
                   value={sel.ratio || ''}
                   onChange={e => setRatio(person.id, Math.max(0, Math.min(100, Number(e.target.value) || 0)))}
                   placeholder="0"
+                  aria-label={`Porcentaje para ${person.name}`}
                   className="w-full rounded-lg border border-zinc-700 bg-zinc-950 text-zinc-100 px-2 py-1.5 pr-6 text-sm text-right font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-lime-400 disabled:opacity-40"
                 />
                 <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-zinc-500 pointer-events-none">%</span>
@@ -122,7 +124,7 @@ export function RepartirLibrePanel({ persons, repartoRatios, sinAsignar, reparti
         </span>
         <button
           onClick={handleConfirm}
-          disabled={repartiendo || activeSelections.length === 0 || totalRatio === 0}
+          disabled={repartiendo || activeSelections.length === 0 || totalRatio === 0 || totalRatio > 100}
           className="flex items-center gap-1.5 px-4 py-2 bg-lime-400 hover:bg-lime-300 text-zinc-950 text-sm font-semibold rounded-lg disabled:opacity-40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-400/40"
         >
           {repartiendo ? 'Repartiendo…' : 'Repartir'}

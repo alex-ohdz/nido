@@ -1,5 +1,7 @@
 export type PartidaId = string & { readonly __brand: 'PartidaId' };
 
+export const EPSILON_ASIGNACION = 0.01;
+
 interface PartidaBase {
   id: PartidaId;
   monto: number;

@@ -17,10 +17,11 @@ interface AhorroRowProps {
   recentAmounts: number[];
   onAmountCommit: (valor: number) => void;
   onDelete: () => void;
+  highlighted?: boolean;
 }
 
 export const AhorroRow = memo(function AhorroRow({
-  partida, goals, usedGoalIds, modoInput, dispatch, recentAmounts, onAmountCommit, onDelete,
+  partida, goals, usedGoalIds, modoInput, dispatch, recentAmounts, onAmountCommit, onDelete, highlighted,
 }: AhorroRowProps) {
   const { displayValue, setLocalValue, handleFocus, handleBlur, commitValue } = usePartidaInput({
     partida,
@@ -31,9 +32,12 @@ export const AhorroRow = memo(function AhorroRow({
 
   const disponibles = goals.filter(g => g.id === partida.goalId || !usedGoalIds.has(g.id));
   const committedValue = modoInput === 'monto' ? partida.monto : partida.porcentaje;
+  const nombreMeta = goals.find(g => g.id === partida.goalId)?.name ?? 'meta de ahorro';
 
   return (
-    <div className="group flex items-center gap-2 -mx-2 px-2 py-1 rounded-lg hover:bg-zinc-800 transition-colors">
+    <div className={`group flex items-center gap-2 -mx-2 px-2 py-1 rounded-lg transition-colors ${
+      highlighted ? 'bg-zinc-800 ring-2 ring-lime-400/50' : 'hover:bg-zinc-800'
+    }`}>
       <select
         value={partida.goalId}
         onChange={e => dispatch({ type: 'SET_PARTIDA_AHORRO', id: partida.id, goalId: e.target.value })}
@@ -45,6 +49,7 @@ export const AhorroRow = memo(function AhorroRow({
         ))}
       </select>
       <MontoInput
+        label={`Monto para ${nombreMeta}`}
         displayValue={displayValue}
         committedValue={committedValue}
         suffix={modoInput === 'monto' ? '€' : '%'}

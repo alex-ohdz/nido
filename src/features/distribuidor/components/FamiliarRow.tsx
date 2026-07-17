@@ -13,10 +13,11 @@ interface FamiliarRowProps {
   dispatch: React.Dispatch<DistribuidorAction>;
   recentAmounts: number[];
   onAmountCommit: (valor: number) => void;
+  highlighted?: boolean;
 }
 
 export const FamiliarRow = memo(function FamiliarRow({
-  goal, partida, modoInput, dispatch, recentAmounts, onAmountCommit,
+  goal, partida, modoInput, dispatch, recentAmounts, onAmountCommit, highlighted,
 }: FamiliarRowProps) {
   const { displayValue, setLocalValue, handleFocus, handleBlur, commitValue } = usePartidaInput({
     partida,
@@ -28,7 +29,9 @@ export const FamiliarRow = memo(function FamiliarRow({
   const committedValue = modoInput === 'monto' ? partida.monto : partida.porcentaje;
 
   return (
-    <div className="flex items-center gap-2 -mx-2 px-2 py-1 rounded-lg hover:bg-zinc-800 transition-colors">
+    <div className={`flex items-center gap-2 -mx-2 px-2 py-1 rounded-lg transition-colors ${
+      highlighted ? 'bg-zinc-800 ring-2 ring-lime-400/50' : 'hover:bg-zinc-800'
+    }`}>
       <span className="flex-1 min-w-0 text-sm font-medium text-zinc-300 truncate">
         {goal.name}
       </span>
@@ -36,6 +39,7 @@ export const FamiliarRow = memo(function FamiliarRow({
         · € {goal.accumulated.toFixed(2)} acumulado
       </span>
       <MontoInput
+        label={`Monto para ${goal.name}`}
         displayValue={displayValue}
         committedValue={committedValue}
         suffix={modoInput === 'monto' ? '€' : '%'}

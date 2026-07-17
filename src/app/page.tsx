@@ -12,7 +12,7 @@ export default function Home() {
         <p className="text-slate-600 dark:text-slate-300">Selecciona una sección para comenzar</p>
       </div>
 
-      <div className="max-w-4xl mx-auto grid gap-4 md:grid-cols-2">
+      <div className="w-full max-w-7xl mx-auto grid gap-4 md:grid-cols-2">
         <NavigationCard
           title="Cine"
           description="Gestiona tu colección de películas y series"

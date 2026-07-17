@@ -17,7 +17,9 @@ export function useDistribuidor() {
   const [state, dispatch] = useReducer(reducer, INIT_STATE);
   const [saving, setSaving] = useState(false);
   const [repartiendo, setRepartiendo] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const hasPrefilledRef = useRef(false);
+  const clearError = useCallback(() => setError(null), []);
 
   const { data: categories = [], isPending: loadingCategories } = useQuery({
     queryKey: qk.categories(householdId),
@@ -58,6 +60,7 @@ export function useDistribuidor() {
   }, [familiarGoals, loadingGoals]);
 
   useEffect(() => {
+    // hasPrefilledRef guards against categories/goals refetch churn re-firing this after the first run.
     if (hasPrefilledRef.current) return;
     if (loadingCategories || loadingGoals || loadingUltima) return;
     if (!ultimaDistribucion) return;
@@ -94,22 +97,30 @@ export function useDistribuidor() {
   }, [queryClient, householdId]);
 
   const agregarFamiliar = useCallback(async (nombre: string) => {
-    if (!householdId) return;
-    await createSavingsGoal(householdId, {
-      name: nombre,
-      description: null,
-      target: null,
-      due_date: null,
-      priority: 'medium',
-      es_familiar: true,
-      person_id: null,
-    });
-    invalidateGoals();
+    if (!householdId) return false;
+    setError(null);
+    try {
+      await createSavingsGoal(householdId, {
+        name: nombre,
+        description: null,
+        target: null,
+        due_date: null,
+        priority: 'medium',
+        es_familiar: true,
+        person_id: null,
+      });
+      invalidateGoals();
+      return true;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al añadir familiar');
+      return false;
+    }
   }, [householdId, invalidateGoals]);
 
   const repartirLibre = useCallback(async (selections: { personId: string; ratio: number }[]) => {
-    if (!householdId || repartiendo) return;
+    if (!householdId || repartiendo) return false;
     setRepartiendo(true);
+    setError(null);
     try {
       const activas = selections.filter(s => s.ratio > 0);
       const entries = await Promise.all(activas.map(async (s) => {
@@ -126,14 +137,19 @@ export function useDistribuidor() {
 
       invalidateGoals();
       void queryClient.invalidateQueries({ queryKey: qk.repartoRatios(householdId) });
+      return true;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al repartir el importe sin asignar');
+      return false;
     } finally {
       setRepartiendo(false);
     }
   }, [householdId, repartiendo, persons, sinAsignar, invalidateGoals, queryClient]);
 
   const guardar = useCallback(async () => {
-    if (!householdId || saving) return;
+    if (!householdId || saving) return false;
     setSaving(true);
+    setError(null);
     try {
       const partidas = [
         ...state.partidasCategoria
@@ -171,6 +187,10 @@ export function useDistribuidor() {
       dispatch({ type: 'RESET' });
       invalidateGoals();
       void queryClient.invalidateQueries({ queryKey: qk.ultimaDistribucion(householdId) });
+      return true;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al guardar la distribución');
+      return false;
     } finally {
       setSaving(false);
     }
@@ -182,6 +202,8 @@ export function useDistribuidor() {
     sinAsignar,
     guardar,
     saving,
+    error,
+    clearError,
     categories,
     goals,
     familiarGoals,
