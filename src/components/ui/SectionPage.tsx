@@ -19,7 +19,7 @@ export function SectionPage({
   children,
 }: SectionPageProps) {
   return (
-    <main className="p-6 space-y-6">
+    <main className="w-full max-w-7xl mx-auto p-6 space-y-6">
       <BackButton />
 
       <div className="flex items-center justify-between">

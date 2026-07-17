@@ -10,7 +10,7 @@ import { FamiliarRow } from './FamiliarRow';
 import { AhorroRow } from './AhorroRow';
 import { DistribucionChart } from './DistribucionChart';
 import { RepartirLibrePanel } from './RepartirLibrePanel';
-import { toPartidaId } from '../types';
+import { EPSILON_ASIGNACION, toPartidaId } from '../types';
 import type { PartidaId } from '../types';
 
 const DELETE_DELAY_MS = 5000;
@@ -23,7 +23,7 @@ interface PendingDelete {
 
 export const DistribuidorPanel = memo(function DistribuidorPanel() {
   const {
-    state, dispatch, sinAsignar, guardar, saving,
+    state, dispatch, sinAsignar, guardar, saving, error, clearError,
     categories, goals, otherGoals, agregarFamiliar, loading,
     persons, repartoRatios, repartirLibre, repartiendo,
   } = useDistribuidor();
@@ -32,7 +32,20 @@ export const DistribuidorPanel = memo(function DistribuidorPanel() {
   const [guardadoOk, setGuardadoOk] = useState(false);
   const [recentAmounts, setRecentAmounts] = useState<number[]>([]);
   const [pendingDeletes, setPendingDeletes] = useState<PendingDelete[]>([]);
+  const [highlightedId, setHighlightedId] = useState<PartidaId | null>(null);
   const deleteTimers = useRef(new Map<PartidaId, ReturnType<typeof setTimeout>>());
+
+  useEffect(() => {
+    if (!highlightedId) return;
+    const timer = setTimeout(() => setHighlightedId(null), 2500);
+    return () => clearTimeout(timer);
+  }, [highlightedId]);
+
+  useEffect(() => {
+    if (!error) return;
+    const timer = setTimeout(clearError, 6000);
+    return () => clearTimeout(timer);
+  }, [error, clearError]);
 
   useEffect(() => {
     const timers = deleteTimers.current;
@@ -87,12 +100,13 @@ export const DistribuidorPanel = memo(function DistribuidorPanel() {
   const totalAsignado = state.montoTotal - sinAsignar;
 
   const sinAsignarColor =
-    sinAsignar < -0.01 ? 'text-red-400' :
-    Math.abs(sinAsignar) < 0.01 ? 'text-lime-400' :
+    sinAsignar < -EPSILON_ASIGNACION ? 'text-red-400' :
+    Math.abs(sinAsignar) < EPSILON_ASIGNACION ? 'text-lime-400' :
     'text-amber-400';
 
   async function handleGuardar() {
-    await guardar();
+    const ok = await guardar();
+    if (!ok) return;
     setGuardadoOk(true);
     setTimeout(() => setGuardadoOk(false), 2000);
   }
@@ -102,8 +116,8 @@ export const DistribuidorPanel = memo(function DistribuidorPanel() {
     if (!nombre || addingFamiliar) return;
     setAddingFamiliar(true);
     try {
-      await agregarFamiliar(nombre);
-      setNuevoFamiliar('');
+      const ok = await agregarFamiliar(nombre);
+      if (ok) setNuevoFamiliar('');
     } finally {
       setAddingFamiliar(false);
     }
@@ -207,6 +221,7 @@ export const DistribuidorPanel = memo(function DistribuidorPanel() {
                 dispatch={dispatch}
                 recentAmounts={recentAmounts}
                 onAmountCommit={registerAmount}
+                highlighted={partida.id === highlightedId}
                 onDelete={() => requestDelete(
                   partida.id,
                   'categoria',
@@ -243,6 +258,7 @@ export const DistribuidorPanel = memo(function DistribuidorPanel() {
                 dispatch={dispatch}
                 recentAmounts={recentAmounts}
                 onAmountCommit={registerAmount}
+                highlighted={partida.id === highlightedId}
                 onDelete={() => requestDelete(
                   partida.id,
                   'ahorro',
@@ -281,6 +297,7 @@ export const DistribuidorPanel = memo(function DistribuidorPanel() {
                   dispatch={dispatch}
                   recentAmounts={recentAmounts}
                   onAmountCommit={registerAmount}
+                  highlighted={partida.id === highlightedId}
                 />
               );
             })}
@@ -319,7 +336,13 @@ export const DistribuidorPanel = memo(function DistribuidorPanel() {
 
         {/* Right: chart */}
         <div className="lg:col-span-2">
-          <DistribucionChart state={state} sinAsignar={sinAsignar} categories={categories} goals={goals} />
+          <DistribucionChart
+            state={state}
+            sinAsignar={sinAsignar}
+            categories={categories}
+            goals={goals}
+            onSliceClick={setHighlightedId}
+          />
         </div>
       </div>
 
@@ -340,6 +363,21 @@ export const DistribuidorPanel = memo(function DistribuidorPanel() {
       </div>
 
       <UndoToastStack items={pendingDeletes} onUndo={id => undoDelete(toPartidaId(id))} />
+
+      {error && (
+        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-3 bg-zinc-800 border border-red-500/40 rounded-xl shadow-2xl">
+          <Icon name={iconsMap.error} size={16} className="text-red-400 shrink-0" />
+          <span className="text-sm text-zinc-200">{error}</span>
+          <button
+            type="button"
+            onClick={clearError}
+            className="p-1 text-zinc-500 hover:text-zinc-300 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-400/40 rounded"
+            aria-label="Cerrar"
+          >
+            <Icon name={iconsMap.close} size={14} />
+          </button>
+        </div>
+      )}
     </div>
   );
 });

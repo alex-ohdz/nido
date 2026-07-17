@@ -5,6 +5,7 @@ import { Icon } from '@/components/ui';
 import { iconsMap } from '@/lib';
 
 interface MontoInputProps {
+  label: string;
   displayValue: string | number;
   committedValue: number;
   suffix: '€' | '%';
@@ -17,7 +18,7 @@ interface MontoInputProps {
 }
 
 export function MontoInput({
-  displayValue, committedValue, suffix, step, recentAmounts,
+  label, displayValue, committedValue, suffix, step, recentAmounts,
   onFocus, onBlur, onChange, onCommitValue,
 }: MontoInputProps) {
   const [focused, setFocused] = useState(false);
@@ -58,6 +59,7 @@ export function MontoInput({
             onFocus={handleFocus}
             onChange={e => onChange(e.target.value)}
             onBlur={handleBlur}
+            aria-label={label}
             className="w-full h-full bg-zinc-950 text-zinc-100 px-2 py-2 text-sm text-right font-mono tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           />
         </div>
