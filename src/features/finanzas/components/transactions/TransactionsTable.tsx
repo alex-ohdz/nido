@@ -157,7 +157,7 @@ export function TransactionsTable({
                   </td>
 
                   {/* Descripción */}
-                  <td className="py-3 px-5 max-w-[200px]">
+                  <td className="py-3 px-5 max-w-50">
                     <p className="text-xs font-medium text-zinc-200 truncate">
                       {tx.description || cat?.name || "—"}
                     </p>

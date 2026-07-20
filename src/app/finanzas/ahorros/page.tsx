@@ -4,7 +4,7 @@ import { useCallback } from "react";
 import Link from "next/link";
 import { Icon, UndoToastStack } from "@/components/ui";
 import { iconsMap, fmtEUR } from "@/lib";
-import { GoalCard, AssignFundsModal, AddGoalModal } from "@/features/finanzas/components";
+import { GoalCard, AssignFundsModal, AddGoalModal, AhorrosSkeleton } from "@/features/finanzas/components";
 import { useAhorros } from "@/features/finanzas/hooks/useAhorros";
 import { useModalRoute } from "@/lib/useModalRoute";
 import type { SavingsGoal } from "@/features/finanzas/types";
@@ -66,6 +66,8 @@ export default function FinanzasAhorrosPage() {
     [handleSubmitFunds, closeAssign],
   );
 
+  if (loading) return <AhorrosSkeleton />;
+
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
@@ -91,7 +93,7 @@ export default function FinanzasAhorrosPage() {
         </div>
       </div>
 
-      {!loading && goals.length > 0 && (
+      {goals.length > 0 && (
         <div className="grid grid-cols-4 gap-px bg-zinc-800/40 rounded-xl overflow-hidden max-w-3xl">
           <div className="bg-zinc-900 px-5 py-4">
             <p className="text-[10px] font-medium tracking-widest uppercase text-zinc-600 mb-1">Meta total</p>
@@ -116,13 +118,7 @@ export default function FinanzasAhorrosPage() {
         </div>
       )}
 
-      {loading ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {[...Array(3)].map((_, i) => (
-            <div key={i} className="bg-zinc-900 border border-zinc-800/60 rounded-xl h-56 animate-pulse" />
-          ))}
-        </div>
-      ) : goals.length === 0 ? (
+      {goals.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 gap-3">
           <div className="p-4 bg-zinc-800/50 rounded-2xl">
             <Icon name={iconsMap.goal} size={28} className="text-zinc-600" />

@@ -6,6 +6,7 @@ export { Topbar } from './layout/Topbar';
 
 export { AccountsOverview } from './dashboard/AccountsOverview';
 export { DashboardSkeleton } from './dashboard/DashboardSkeleton';
+export { DistribuirSueldoModal } from './dashboard/DistribuirSueldoModal';
 export { PinnedGoalCard } from './dashboard/PinnedGoalCard';
 export { FinanceSummary } from './dashboard/FinanceSummary';
 export { GoalsOverview } from './dashboard/GoalsOverview';
@@ -29,6 +30,7 @@ export { PresupuestoSkeleton } from './budget/PresupuestoSkeleton';
 export { AddPersonModal } from './persons/AddPersonModal';
 
 export { AddGoalModal } from './savings/AddGoalModal';
+export { AhorrosSkeleton } from './savings/AhorrosSkeleton';
 export { AssignFundsModal } from './savings/AssignFundsModal';
 export { GoalCard } from './savings/GoalCard';
 
