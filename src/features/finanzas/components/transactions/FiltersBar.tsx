@@ -11,20 +11,30 @@ interface FiltersBarProps {
   onFilterChange: (filters: FiltersBarProps["filters"]) => void;
 }
 
-const months = [
-  { value: "all", label: "Mes"         },
-  { value: "0",   label: "Enero"       }, { value: "1",  label: "Febrero"    },
-  { value: "2",   label: "Marzo"       }, { value: "3",  label: "Abril"      },
-  { value: "4",   label: "Mayo"        }, { value: "5",  label: "Junio"      },
-  { value: "6",   label: "Julio"       }, { value: "7",  label: "Agosto"     },
-  { value: "8",   label: "Septiembre"  }, { value: "9",  label: "Octubre"    },
-  { value: "10",  label: "Noviembre"   }, { value: "11", label: "Diciembre"  },
+const MONTH_NAMES = [
+  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
 ];
+
+// Last 24 months, most recent first — a specific year-month (not "every June, any year").
+function recentMonthOptions(now: Date) {
+  const options = [{ value: "all", label: "Mes" }];
+  let y = now.getFullYear();
+  let m = now.getMonth(); // 0-11
+  for (let i = 0; i < 24; i++) {
+    const value = `${y}-${String(m + 1).padStart(2, "0")}`;
+    options.push({ value, label: `${MONTH_NAMES[m]} ${y}` });
+    m -= 1;
+    if (m < 0) { m = 11; y -= 1; }
+  }
+  return options;
+}
 
 const sel =
   "py-1.5 px-2.5 bg-zinc-800 border border-zinc-700/60 rounded-lg text-xs text-zinc-300 focus:outline-none focus:border-lime-400/60 transition-colors appearance-none cursor-pointer";
 
 export function FiltersBar({ filters, categories, persons, onFilterChange }: FiltersBarProps) {
+  const months = recentMonthOptions(new Date());
   const active =
     filters.month !== "all" ||
     filters.category !== "all" ||

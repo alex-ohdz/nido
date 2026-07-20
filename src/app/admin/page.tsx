@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts";
 import { Icon } from "@/components/ui";
 import { useModalRoute } from "@/lib/useModalRoute";
+import { isAppAdmin } from "@/lib/isAppAdmin";
 import type { HouseholdRow } from "@/app/api/admin/households/route";
 
 function genPassword(len = 14): string {
@@ -15,6 +16,7 @@ function genPassword(len = 14): string {
 export default function AdminPage() {
   const { user, isLoading: authLoading } = useAuth();
   const router = useRouter();
+  const isAdmin = isAppAdmin(user?.email);
 
   const householdRoute = useModalRoute("hogar");
 
@@ -45,8 +47,12 @@ export default function AdminPage() {
   }, []);
 
   useEffect(() => {
-    if (!authLoading && user) void fetchHouseholds();
-  }, [user, authLoading, fetchHouseholds]);
+    if (!authLoading && isAdmin) void fetchHouseholds();
+  }, [isAdmin, authLoading, fetchHouseholds]);
+
+  useEffect(() => {
+    if (!authLoading && !isAdmin) router.replace("/finanzas/dashboard");
+  }, [authLoading, isAdmin, router]);
 
   const openModal = () => {
     setHouseholdName(""); setOwnerName(""); setOwnerEmail("");
@@ -89,7 +95,7 @@ export default function AdminPage() {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  if (authLoading) {
+  if (authLoading || !isAdmin) {
     return (
       <div className="min-h-screen bg-zinc-950 flex items-center justify-center">
         <div className="w-5 h-5 border-2 border-zinc-700 border-t-lime-400 rounded-full animate-spin" />
@@ -99,7 +105,7 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen bg-zinc-950 p-6">
-      <div className="max-w-4xl mx-auto space-y-6">
+      <div className="w-full max-w-7xl mx-auto space-y-6">
 
         {/* Header */}
         <div className="flex items-center justify-between">

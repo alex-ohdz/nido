@@ -8,6 +8,9 @@ export const iconsMap = {
   calendar: "fa-solid:calendar-days",
   cinema: "fa-solid:film",
   finance: "lucide:wallet",
+  distribuidor: "lucide:split-square-horizontal",
+  family: "fa-solid:people-group",
+  percent: "lucide:percent",
   profile: "lucide:circle-user-round",
   bank: "fa-solid:building-columns",
   creditCard: "lucide:credit-card",
@@ -29,7 +32,7 @@ export const iconsMap = {
   handCoins: "lucide:hand-coins",
   trendingUp: "lucide:trending-up",
   trendingDown: "lucide:trending-down",
-  
+
   // categorías de gastos
   food: "lucide:utensils",
   transport: "lucide:car",
@@ -43,6 +46,7 @@ export const iconsMap = {
   lineChart: "lucide:line-chart",
 
   // acciones comunes
+  refresh: "lucide:rotate-cw",
   add: "lucide:plus",
   remove: "lucide:minus",
   edit: "lucide:pencil",
@@ -70,3 +74,12 @@ export const iconsMap = {
 } as const;
 
 export type IconKey = keyof typeof iconsMap;
+export type IconName = (typeof iconsMap)[IconKey];
+
+// Getter tipado (evitas strings sueltas fuera de aquí)
+export const iconName = (key: IconKey) => iconsMap[key];
+
+// (Opcional) type guard por si recibes strings dinámicas externas
+export function isIconKey(key: string): key is IconKey {
+  return key in iconsMap;
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useHousehold } from "@/contexts";
 import {
@@ -15,6 +15,12 @@ import { qk } from "@/lib/queryKeys";
 import type { SavingsGoal, Account } from "@/features/finanzas/types";
 
 const MAX_PINS = 5;
+const DELETE_DELAY_MS = 5000;
+
+export interface PendingGoalDelete {
+  id: string;
+  label: string;
+}
 
 export interface AhorrosStats {
   totalTarget:      number;
@@ -44,7 +50,9 @@ export interface UseAhorrosReturn {
   handleSubmitFunds:    (goalId: string, accountId: string, amount: number) => Promise<void>;
   handleToggleComplete: (goalId: string) => Promise<void>;
   handleTogglePin:      (goalId: string) => Promise<void>;
-  handleDelete:         (goalId: string) => Promise<void>;
+  handleDelete:         (goalId: string) => void;
+  pendingDeletes:       PendingGoalDelete[];
+  undoDelete:           (goalId: string) => void;
 }
 
 type GoalInput = Omit<SavingsGoal, "id" | "user_id" | "household_id" | "accumulated" | "completed" | "completed_at" | "pinned" | "created_at" | "updated_at">;
@@ -56,12 +64,22 @@ export function useAhorros(): UseAhorrosReturn {
   const [pinWarning,   setPinWarning]   = useState(false);
   const [editingGoal,  setEditingGoal]  = useState<SavingsGoal | undefined>();
   const [selectedGoal, setSelectedGoal] = useState<SavingsGoal | null>(null);
+  const [pendingDeletes, setPendingDeletes] = useState<PendingGoalDelete[]>([]);
+  const deleteTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
-  const { data: goals = [], isPending: l1 } = useQuery({
+  useEffect(() => {
+    const timers = deleteTimers.current;
+    return () => { timers.forEach((t) => clearTimeout(t)); };
+  }, []);
+
+  const { data: allGoals = [], isPending: l1 } = useQuery({
     queryKey: qk.goals(householdId),
     queryFn:  () => getSavingsGoals().then((d) => d ?? []),
     enabled:  !!householdId,
   });
+
+  const pendingIds = useMemo(() => new Set(pendingDeletes.map((p) => p.id)), [pendingDeletes]);
+  const goals = useMemo(() => allGoals.filter((g) => !pendingIds.has(g.id)), [allGoals, pendingIds]);
 
   const { data: accounts = [], isPending: l2 } = useQuery({
     queryKey: qk.accounts(householdId),
@@ -155,10 +173,24 @@ export function useAhorros(): UseAhorrosReturn {
     invalidateGoals();
   }, [goals, invalidateGoals]);
 
-  const handleDelete = useCallback(async (goalId: string) => {
-    await deleteSavingsGoal(goalId);
-    invalidateGoals();
-  }, [invalidateGoals]);
+  const handleDelete = useCallback((goalId: string) => {
+    const label = allGoals.find((g) => g.id === goalId)?.name ?? "este objetivo";
+    setPendingDeletes((prev) => [...prev, { id: goalId, label }]);
+    const timer = setTimeout(async () => {
+      deleteTimers.current.delete(goalId);
+      setPendingDeletes((prev) => prev.filter((p) => p.id !== goalId));
+      await deleteSavingsGoal(goalId);
+      invalidateGoals();
+    }, DELETE_DELAY_MS);
+    deleteTimers.current.set(goalId, timer);
+  }, [allGoals, invalidateGoals]);
+
+  const undoDelete = useCallback((goalId: string) => {
+    const timer = deleteTimers.current.get(goalId);
+    if (timer) clearTimeout(timer);
+    deleteTimers.current.delete(goalId);
+    setPendingDeletes((prev) => prev.filter((p) => p.id !== goalId));
+  }, []);
 
   return {
     loading, goals, accounts, stats,
@@ -169,5 +201,6 @@ export function useAhorros(): UseAhorrosReturn {
     handleCreateGoal, handleEditGoal,
     handleAssignFunds, handleSubmitFunds,
     handleToggleComplete, handleTogglePin, handleDelete,
+    pendingDeletes, undoDelete,
   };
 }
