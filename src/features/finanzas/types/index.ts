@@ -109,16 +109,6 @@ export interface AccountSummary {
   status: AccountStatus;
 }
 
-export interface BudgetCategory {
-  id: string;
-  category: string;
-  allocated: number;
-  spent: number;
-  remaining: number;
-  percentage: number;
-  status: BudgetStatus;
-}
-
 export interface GoalSummary {
   id: string;
   name: string;

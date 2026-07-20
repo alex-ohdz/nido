@@ -7,11 +7,12 @@ import {
   GoalsOverview,
   PinnedGoalCard,
   DashboardSkeleton,
+  RecentTransactions,
 } from "@/features/finanzas/components";
 import { useDashboard } from "@/features/finanzas/hooks/useDashboard";
 
 export default function FinanzasDashboardPage() {
-  const { loading, stats, yearlyData, accounts, pinnedGoals, goals } = useDashboard();
+  const { loading, stats, yearlyData, accounts, pinnedGoals, goals, recentTransactions } = useDashboard();
 
   if (loading) return <DashboardSkeleton />;
 
@@ -35,8 +36,11 @@ export default function FinanzasDashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-3 flex-1 min-h-0 mt-3 w-full">
-        <div className="min-w-0 lg:col-span-3 h-full min-h-0">
+        <div className="min-w-0 lg:col-span-2 h-full min-h-0">
           <MonthlyChartCard data={yearlyData} />
+        </div>
+        <div className="min-w-0 lg:col-span-1 h-full min-h-0">
+          <RecentTransactions transactions={recentTransactions} />
         </div>
         <div className="min-w-0 lg:col-span-1">
           <AccountsOverview accounts={accounts} />

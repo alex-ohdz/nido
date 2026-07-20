@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { createAdminClient, isAppAdmin } from "@/lib/supabaseAdmin";
+import { createAdminClient } from "@/lib/supabaseAdmin";
+import { isAppAdmin } from "@/lib/isAppAdmin";
 import type { Database } from "@/types/database";
 
 export interface HouseholdRow {

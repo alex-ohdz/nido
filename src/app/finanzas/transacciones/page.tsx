@@ -18,19 +18,25 @@ type TxInput = Parameters<ReturnType<typeof useTransacciones>["handleAddTransact
 
 export default function FinanzasTransaccionesPage() {
   const {
-    loading, transactions, categories, accounts, persons,
+    loading, transactions, totalCount, page, totalPages, setPage,
+    categories, accounts, persons,
     filters, setFilters,
     stats: { totalIncome, totalExpenses, netBalance },
     editingTransaction,
-    confirmDialog, alertDialog,
+    confirmDialog, bulkDeleteConfirm, alertDialog,
     repeatModalTx,
     openTxModal, closeTxModal, closeAlert,
     openRepeatModal, closeRepeatModal,
     handleAddTransaction, handleEditTransaction,
     handleToggleRecurring, handleRepeatTransaction,
     requestDelete, cancelDelete, confirmDelete,
-    handleExportCSV,
+    requestBulkDelete, cancelBulkDelete, confirmBulkDelete,
+    exportingCSV, handleExportCSV,
   } = useTransacciones();
+
+  const filtersActive =
+    filters.month !== "all" || filters.category !== "all" ||
+    filters.person !== "all" || filters.searchText !== "";
 
   const txRoute     = useModalRoute("nueva");
   const repeatRoute = useModalRoute("repetir");
@@ -79,11 +85,12 @@ export default function FinanzasTransaccionesPage() {
         </div>
         <div className="flex gap-2">
           <button
-            onClick={handleExportCSV}
-            className="flex items-center gap-2 px-3 py-2 border border-zinc-700 text-zinc-400 text-xs font-medium rounded-lg hover:bg-zinc-800 hover:text-zinc-200 transition-colors"
+            onClick={() => { void handleExportCSV(); }}
+            disabled={exportingCSV}
+            className="flex items-center gap-2 px-3 py-2 border border-zinc-700 text-zinc-400 text-xs font-medium rounded-lg hover:bg-zinc-800 hover:text-zinc-200 transition-colors disabled:opacity-40"
           >
             <Icon name={iconsMap.download} size={13} />
-            Exportar CSV
+            {exportingCSV ? "Exportando…" : "Exportar CSV"}
           </button>
           <button
             onClick={() => openTx()}
@@ -123,10 +130,12 @@ export default function FinanzasTransaccionesPage() {
       <div className="bg-zinc-900 border border-zinc-800/60 rounded-xl overflow-hidden">
         <div className="px-5 py-4 border-b border-zinc-800/60">
           <p className="text-xs font-semibold text-zinc-100">Historial de transacciones</p>
-          <p className="text-[10px] text-zinc-500 mt-0.5">{transactions.length} transacciones en total</p>
+          <p className="text-[10px] text-zinc-500 mt-0.5">
+            {totalCount} transacción{totalCount !== 1 ? "es" : ""}
+          </p>
         </div>
 
-        {transactions.length === 0 ? (
+        {totalCount === 0 && !filtersActive ? (
           <div className="flex flex-col items-center justify-center py-16 gap-2">
             <p className="text-xs text-zinc-500">No hay transacciones todavía.</p>
             <button
@@ -142,9 +151,13 @@ export default function FinanzasTransaccionesPage() {
             categories={categories}
             accounts={accounts}
             persons={persons}
-            filters={filters}
+            page={page}
+            totalPages={totalPages}
+            totalCount={totalCount}
+            onPageChange={setPage}
             onEdit={openTx}
             onDelete={requestDelete}
+            onBulkDelete={requestBulkDelete}
             onRepeat={openRepeat}
             onToggleRecurring={handleToggleRecurring}
           />
@@ -167,6 +180,16 @@ export default function FinanzasTransaccionesPage() {
         onConfirm={() => { void confirmDelete(); }}
         title="Eliminar transacción"
         message={`¿Eliminar esta transacción?\n\n${confirmDialog.transactionDescription}\n${fmtEUR(confirmDialog.transactionAmount)}\n\nEsta acción es irreversible.`}
+        confirmText="Sí, eliminar"
+        cancelText="Cancelar"
+        type="danger"
+      />
+      <ConfirmDialog
+        isOpen={bulkDeleteConfirm.isOpen}
+        onClose={cancelBulkDelete}
+        onConfirm={() => { void confirmBulkDelete(); }}
+        title="Eliminar transacciones"
+        message={`¿Eliminar ${bulkDeleteConfirm.transactionIds.length} transacción${bulkDeleteConfirm.transactionIds.length !== 1 ? "es" : ""} seleccionada${bulkDeleteConfirm.transactionIds.length !== 1 ? "s" : ""}?\n\nEsta acción es irreversible.`}
         confirmText="Sí, eliminar"
         cancelText="Cancelar"
         type="danger"

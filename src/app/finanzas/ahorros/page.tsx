@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
+import Link from "next/link";
 import { Icon, UndoToastStack } from "@/components/ui";
 import { iconsMap, fmtEUR } from "@/lib";
 import { GoalCard, AssignFundsModal, AddGoalModal } from "@/features/finanzas/components";
@@ -72,13 +73,22 @@ export default function FinanzasAhorrosPage() {
           <h1 className="text-xl font-semibold text-zinc-100 tracking-tight">Ahorros</h1>
           <p className="text-xs text-zinc-500 mt-0.5">Objetivos de ahorro compartidos</p>
         </div>
-        <button
-          onClick={() => openGoal()}
-          className="flex items-center gap-2 px-4 py-2 bg-lime-400 hover:bg-lime-300 text-zinc-950 text-xs font-semibold rounded-lg transition-colors"
-        >
-          <Icon name={iconsMap.add} size={13} />
-          Nuevo objetivo
-        </button>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/finanzas/distribuidor"
+            className="flex items-center gap-2 px-3 py-2 border border-zinc-700 text-zinc-400 text-xs font-medium rounded-lg hover:bg-zinc-800 hover:text-zinc-200 transition-colors"
+          >
+            <Icon name={iconsMap.distribuidor} size={13} />
+            Repartir ingresos
+          </Link>
+          <button
+            onClick={() => openGoal()}
+            className="flex items-center gap-2 px-4 py-2 bg-lime-400 hover:bg-lime-300 text-zinc-950 text-xs font-semibold rounded-lg transition-colors"
+          >
+            <Icon name={iconsMap.add} size={13} />
+            Nuevo objetivo
+          </button>
+        </div>
       </div>
 
       {!loading && goals.length > 0 && (

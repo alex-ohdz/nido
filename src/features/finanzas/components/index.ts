@@ -24,7 +24,6 @@ export { TransaccionesSkeleton } from './transactions/TransaccionesSkeleton';
 
 export { AddBudgetModal } from './budget/AddBudgetModal';
 export { BudgetCard } from './budget/BudgetCard';
-export { BudgetProgressList } from './budget/BudgetProgressList';
 export { PresupuestoSkeleton } from './budget/PresupuestoSkeleton';
 
 export { AddPersonModal } from './persons/AddPersonModal';

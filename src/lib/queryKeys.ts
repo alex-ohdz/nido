@@ -12,6 +12,9 @@ export const qk = {
   persons:        (uid: string)                => ["persons",         uid]        as const,
   repartoRatios:  (uid: string)                => ["repartoRatios",   uid]        as const,
   ultimaDistribucion: (uid: string)            => ["ultimaDistribucion", uid]     as const,
-  transactions:   (uid: string)                => ["transactions",    uid]        as const,
+  recentTransactions: (uid: string, limit: number) => ["recentTransactions", uid, limit] as const,
+  transactionsPage:  (uid: string, filters: unknown, page: number, pageSize: number) =>
+    ["transactionsPage", uid, filters, page, pageSize] as const,
+  transactionsStats: (uid: string, filters: unknown) => ["transactionsStats", uid, filters] as const,
   budgets:        (uid: string, month: string) => ["budgets",         uid, month] as const,
 };
