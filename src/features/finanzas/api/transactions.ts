@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabaseClient';
-import type { Transaction, TransactionInsert, TransactionUpdate } from '../types';
+import type { TransactionInsert, TransactionUpdate, TransactionWithDetails } from '../types';
 
 const TX_SELECT = `
   *,
@@ -7,6 +7,51 @@ const TX_SELECT = `
   category:categories(name, icon, type),
   person:persons(name)
 `;
+
+export interface TxQueryFilters {
+  month: string;        // "all" | "YYYY-MM"
+  categoryId: string;   // "all" | uuid
+  personId: string;     // "all" | uuid
+  searchText: string;
+  matchingCategoryIds: string[];
+  matchingAccountIds: string[];
+}
+
+function monthRange(month: string): { start: string; end: string } {
+  const [y, m] = month.split('-').map(Number);
+  const start = `${month}-01`;
+  const end = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`;
+  return { start, end };
+}
+
+// Escape ilike wildcards so the search term matches literally, then strip
+// characters that would break PostgREST's or() list/tuple syntax.
+function sanitizeSearchTerm(term: string): string {
+  return term.trim().replace(/[%_]/g, '\\$&').replace(/[,()]/g, ' ');
+}
+
+function buildSearchOr(filters: TxQueryFilters): string | null {
+  const term = sanitizeSearchTerm(filters.searchText);
+  if (!term) return null;
+  const parts = [`description.ilike.%${term}%`, `note.ilike.%${term}%`];
+  if (filters.matchingCategoryIds.length) parts.push(`category_id.in.(${filters.matchingCategoryIds.join(',')})`);
+  if (filters.matchingAccountIds.length) parts.push(`account_id.in.(${filters.matchingAccountIds.join(',')})`);
+  return parts.join(',');
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function applyTxFilters(query: any, filters: TxQueryFilters): any {
+  let q = query;
+  if (filters.month !== 'all') {
+    const { start, end } = monthRange(filters.month);
+    q = q.gte('date', start).lt('date', end);
+  }
+  if (filters.categoryId !== 'all') q = q.eq('category_id', filters.categoryId);
+  if (filters.personId !== 'all') q = q.eq('person_id', filters.personId);
+  const orFilter = buildSearchOr(filters);
+  if (orFilter) q = q.or(orFilter);
+  return q;
+}
 
 export async function getTransactions(limit?: number) {
   let query = supabase
@@ -91,6 +136,52 @@ export async function completeTransaction(transactionId: string) {
 export async function deleteTransaction(transactionId: string) {
   const { error } = await supabase.from('transactions').delete().eq('id', transactionId);
   if (error) throw error;
+}
+
+export async function deleteTransactions(transactionIds: string[]) {
+  const { error } = await supabase.from('transactions').delete().in('id', transactionIds);
+  if (error) throw error;
+}
+
+export async function getTransactionsPage(filters: TxQueryFilters, page: number, pageSize: number) {
+  const from = (page - 1) * pageSize;
+  const to = from + pageSize - 1;
+
+  const query = applyTxFilters(
+    supabase.from('transactions').select(TX_SELECT, { count: 'exact' }),
+    filters,
+  );
+  const { data, error, count } = await query
+    .order('is_recurring', { ascending: false })
+    .order('date', { ascending: false })
+    .range(from, to);
+  if (error) throw error;
+  return { rows: data ?? [], total: count ?? 0 };
+}
+
+// Sum of matching transactions regardless of status — mirrors the totals shown
+// in the header, which have never distinguished pending from completed.
+export async function getTransactionsStats(filters: TxQueryFilters) {
+  const query = applyTxFilters(supabase.from('transactions').select('type, amount'), filters);
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data ?? []).reduce(
+    (acc: { totalIncome: number; totalExpenses: number }, t: { type: string; amount: number }) => {
+      if (t.type === 'income') acc.totalIncome += t.amount;
+      else acc.totalExpenses += t.amount;
+      return acc;
+    },
+    { totalIncome: 0, totalExpenses: 0 },
+  );
+}
+
+// Unbounded on purpose: export is an explicit, infrequent user action, unlike
+// the page/stats queries above which run on every filter change.
+export async function getTransactionsForExport(filters: TxQueryFilters): Promise<TransactionWithDetails[]> {
+  const query = applyTxFilters(supabase.from('transactions').select(TX_SELECT), filters);
+  const { data, error } = await query.order('date', { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as TransactionWithDetails[];
 }
 
 export async function getMonthSummary(month: string) {

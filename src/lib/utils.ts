@@ -23,6 +23,8 @@ export function fmtLocalDate(
   dateStr: string,
   opts: Intl.DateTimeFormatOptions,
 ): string {
-  const [y, mo, d] = dateStr.split("-").map(Number)
-  return new Date(y, mo - 1, d).toLocaleDateString("es-ES", opts)
+  // Accepts "YYYY-MM-DD", "YYYY-MM", or a full ISO timestamp — only the date
+  // portion matters, and a bare "YYYY-MM" defaults to the 1st of the month.
+  const [y, mo, d] = dateStr.slice(0, 10).split("-").map(Number)
+  return new Date(y, mo - 1, d || 1).toLocaleDateString("es-ES", opts)
 }
