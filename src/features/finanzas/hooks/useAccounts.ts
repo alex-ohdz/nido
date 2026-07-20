@@ -3,10 +3,10 @@
 import { useState, useCallback, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useHousehold } from "@/contexts";
-import { getAccounts, createAccount, updateAccount, deleteAccount } from "@/features/finanzas/api/accounts";
-import { getPersons, createPerson, updatePerson, deletePerson, setDefaultPerson } from "@/features/finanzas/api/persons";
+import { getAccounts, createAccount, updateAccount, deleteAccount, recalculateAccountBalance } from "@/features/finanzas/api/accounts";
 import { qk } from "@/lib/queryKeys";
-import type { Account, Person } from "@/features/finanzas/types";
+import { fmtEURFull } from "@/lib";
+import type { Account } from "@/features/finanzas/types";
 
 interface AlertState {
   isOpen: boolean;
@@ -19,40 +19,31 @@ const INIT_ALERT: AlertState = { isOpen: false, title: "", message: "", type: "i
 
 type AccountInput = Omit<Account, "id" | "created_at" | "updated_at" | "user_id" | "household_id">;
 
-export interface UseCuentasReturn {
-  loading:       boolean;
-  personLoading: boolean;
-  accounts:      Account[];
-  persons:       Person[];
-  totalBalance:  number;
-  activeCount:   number;
+export interface UseAccountsReturn {
+  loading:      boolean;
+  accounts:     Account[];
+  totalBalance: number;
+  activeCount:  number;
 
-  editingAccount:   Account | undefined;
+  editingAccount:    Account | undefined;
   openAccountModal:  (account?: Account) => void;
   closeAccountModal: () => void;
   handleAddAccount:  (data: AccountInput) => Promise<void>;
   handleEditAccount: (data: AccountInput) => Promise<void>;
   handleDeleteAccount: (accountId: string) => void;
-
-  editingPerson:   Person | undefined;
-  openPersonModal:  (person?: Person) => void;
-  closePersonModal: () => void;
-  handleAddPerson:  (name: string, isDefault: boolean) => Promise<void>;
-  handleEditPerson: (name: string, isDefault: boolean) => Promise<void>;
-  handleDeletePerson: (personId: string) => void;
-  handleSetDefault:   (personId: string) => Promise<void>;
+  handleRecalculateBalance: (accountId: string) => void;
 
   accountConfirm: { isOpen: boolean; accountId: string; accountName: string; accountBalance: number };
-  personConfirm:  { isOpen: boolean; personId: string; personName: string };
+  recalcConfirm:  { isOpen: boolean; accountId: string; accountName: string; accountBalance: number };
   alertDialog:    AlertState;
   confirmDeleteAccount: () => Promise<void>;
-  confirmDeletePerson:  () => Promise<void>;
-  closeAccountConfirm:  () => void;
-  closePersonConfirm:   () => void;
-  closeAlert:           () => void;
+  confirmRecalculateBalance: () => Promise<void>;
+  closeAccountConfirm: () => void;
+  closeRecalcConfirm:  () => void;
+  closeAlert:          () => void;
 }
 
-export function useCuentas(): UseCuentasReturn {
+export function useAccounts(): UseAccountsReturn {
   const { householdId } = useHousehold();
   const queryClient = useQueryClient();
 
@@ -62,20 +53,13 @@ export function useCuentas(): UseCuentasReturn {
     enabled:  !!householdId,
   });
 
-  const { data: persons = [], isPending: l2 } = useQuery({
-    queryKey: qk.persons(householdId),
-    queryFn:  () => getPersons().then((d) => d ?? []),
-    enabled:  !!householdId,
-  });
-
   const [editingAccount, setEditingAccount] = useState<Account | undefined>();
-  const [editingPerson,  setEditingPerson]  = useState<Person | undefined>();
 
   const [accountConfirm, setAccountConfirm] = useState({
     isOpen: false, accountId: "", accountName: "", accountBalance: 0,
   });
-  const [personConfirm, setPersonConfirm] = useState({
-    isOpen: false, personId: "", personName: "",
+  const [recalcConfirm, setRecalcConfirm] = useState({
+    isOpen: false, accountId: "", accountName: "", accountBalance: 0,
   });
   const [alertDialog, setAlertDialog] = useState<AlertState>(INIT_ALERT);
 
@@ -85,10 +69,6 @@ export function useCuentas(): UseCuentasReturn {
   const invalidateAccounts = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: qk.accounts(householdId) });
     void queryClient.invalidateQueries({ queryKey: qk.accountsActive(householdId) });
-  }, [queryClient, householdId]);
-
-  const invalidatePersons = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: qk.persons(householdId) });
   }, [queryClient, householdId]);
 
   const openAccountModal  = useCallback((account?: Account) => { setEditingAccount(account); }, []);
@@ -131,60 +111,43 @@ export function useCuentas(): UseCuentasReturn {
 
   const closeAccountConfirm = useCallback(() => setAccountConfirm({ isOpen: false, accountId: "", accountName: "", accountBalance: 0 }), []);
 
-  const openPersonModal  = useCallback((person?: Person) => { setEditingPerson(person); }, []);
-  const closePersonModal = useCallback(() => { setEditingPerson(undefined); }, []);
+  const handleRecalculateBalance = useCallback((accountId: string) => {
+    const account = accounts.find((a) => a.id === accountId);
+    if (!account) return;
+    setRecalcConfirm({ isOpen: true, accountId, accountName: account.name, accountBalance: account.current_balance });
+  }, [accounts]);
 
-  const handleAddPerson = useCallback(async (name: string, isDefault: boolean) => {
-    if (!householdId) return;
-    const newPerson = await createPerson(householdId, { name, is_default: false });
-    if (isDefault && newPerson?.id) await setDefaultPerson(newPerson.id);
-    invalidatePersons();
-  }, [householdId, invalidatePersons]);
-
-  const handleEditPerson = useCallback(async (name: string, isDefault: boolean) => {
-    if (!editingPerson || !householdId) return;
-    await updatePerson(editingPerson.id, { name });
-    if (isDefault) {
-      await setDefaultPerson(editingPerson.id);
-    } else {
-      await updatePerson(editingPerson.id, { is_default: false });
-    }
-    invalidatePersons();
-  }, [editingPerson, householdId, invalidatePersons]);
-
-  const handleDeletePerson = useCallback((personId: string) => {
-    const person = persons.find((p) => p.id === personId);
-    if (!person) return;
-    setPersonConfirm({ isOpen: true, personId, personName: person.name });
-  }, [persons]);
-
-  const confirmDeletePerson = useCallback(async () => {
+  const confirmRecalculateBalance = useCallback(async () => {
+    const { accountId, accountName, accountBalance } = recalcConfirm;
     try {
-      await deletePerson(personConfirm.personId);
-      invalidatePersons();
+      const newBalance = await recalculateAccountBalance(accountId);
+      invalidateAccounts();
+      setAlertDialog({
+        isOpen: true,
+        title: "Saldo recalculado",
+        message: newBalance === accountBalance
+          ? `El saldo de "${accountName}" ya coincidía con su historial: ${fmtEURFull(newBalance)}.`
+          : `"${accountName}": ${fmtEURFull(accountBalance)} → ${fmtEURFull(newBalance)}, según sus transacciones completadas.`,
+        type: "success",
+      });
     } catch {
-      setAlertDialog({ isOpen: true, title: "Error al eliminar", message: "No se puede eliminar esta persona porque tiene transacciones asociadas.", type: "error" });
+      setAlertDialog({ isOpen: true, title: "Error al recalcular", message: "No se pudo recalcular el saldo. Intenta de nuevo.", type: "error" });
+    } finally {
+      setRecalcConfirm({ isOpen: false, accountId: "", accountName: "", accountBalance: 0 });
     }
-  }, [personConfirm.personId, invalidatePersons]);
+  }, [recalcConfirm, invalidateAccounts]);
 
-  const closePersonConfirm = useCallback(() => setPersonConfirm({ isOpen: false, personId: "", personName: "" }), []);
-
-  const handleSetDefault = useCallback(async (personId: string) => {
-    await setDefaultPerson(personId);
-    invalidatePersons();
-  }, [invalidatePersons]);
+  const closeRecalcConfirm = useCallback(() => setRecalcConfirm({ isOpen: false, accountId: "", accountName: "", accountBalance: 0 }), []);
 
   const closeAlert = useCallback(() => setAlertDialog(INIT_ALERT), []);
 
   return {
-    loading: !householdId || l1, personLoading: !householdId || l2,
-    accounts, persons, totalBalance, activeCount,
+    loading: !householdId || l1,
+    accounts, totalBalance, activeCount,
     editingAccount, openAccountModal, closeAccountModal,
-    handleAddAccount, handleEditAccount, handleDeleteAccount,
-    editingPerson, openPersonModal, closePersonModal,
-    handleAddPerson, handleEditPerson, handleDeletePerson, handleSetDefault,
-    accountConfirm, personConfirm, alertDialog,
-    confirmDeleteAccount, confirmDeletePerson,
-    closeAccountConfirm, closePersonConfirm, closeAlert,
+    handleAddAccount, handleEditAccount, handleDeleteAccount, handleRecalculateBalance,
+    accountConfirm, recalcConfirm, alertDialog,
+    confirmDeleteAccount, confirmRecalculateBalance,
+    closeAccountConfirm, closeRecalcConfirm, closeAlert,
   };
 }

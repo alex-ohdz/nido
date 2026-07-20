@@ -30,7 +30,7 @@ function LayoutContent({ children, isOpen }: { children: ReactNode; isOpen: bool
         <Topbar />
       </div>
       <div className="pt-16 min-h-screen bg-zinc-950">
-        <div className="space-y-4 p-6">{children}</div>
+        <div className="w-full max-w-7xl mx-auto space-y-4 p-6">{children}</div>
       </div>
     </div>
   );
@@ -68,6 +68,15 @@ export function FinanzasLayout({ children }: FinanzasLayoutProps) {
         footer={
           <div className="border-t border-zinc-800/60 px-2 py-2 space-y-0.5">
 
+            {/* Distribuidor */}
+            <FinanzasSidebarItem
+              icon={iconsMap.distribuidor}
+              label="Distribuidor"
+              href="/finanzas/distribuidor"
+              isActive={normalizedPath === "/finanzas/distribuidor"}
+              isCollapsed={!sidebarOpen}
+            />
+
             {/* Configuración */}
             <FinanzasSidebarItem
               icon={iconsMap.settings}
@@ -98,7 +107,7 @@ export function FinanzasLayout({ children }: FinanzasLayoutProps) {
                     className="fixed inset-0 z-40"
                     onClick={() => setAvatarMenuOpen(false)}
                   />
-                  <div className="absolute bottom-full left-0 mb-1 z-50 min-w-[180px] bg-zinc-900 border border-zinc-800/60 rounded-xl shadow-2xl overflow-hidden">
+                  <div className="absolute bottom-full left-0 mb-1 z-50 min-w-45 bg-zinc-900 border border-zinc-800/60 rounded-xl shadow-2xl overflow-hidden">
                     <div className="px-3 py-2 border-b border-zinc-800/60">
                       <p className="text-xs font-medium text-zinc-300 truncate">{user?.email}</p>
                     </div>
@@ -114,7 +123,7 @@ export function FinanzasLayout({ children }: FinanzasLayoutProps) {
               )}
               <button
                 onClick={() => setAvatarMenuOpen(p => !p)}
-                className="flex items-center w-full rounded-lg py-2 pl-[18px] pr-3 cursor-pointer hover:bg-zinc-800/50 transition-colors"
+                className="flex items-center w-full rounded-lg py-2 pl-4.5 pr-3 cursor-pointer hover:bg-zinc-800/50 transition-colors"
               >
                 <div className="w-7 h-7 rounded-full bg-lime-400/10 border border-lime-400/20 flex items-center justify-center shrink-0">
                   <span className="text-[11px] font-bold text-lime-400">{avatarLetter}</span>
