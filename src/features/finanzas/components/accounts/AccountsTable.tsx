@@ -10,6 +10,7 @@ interface AccountsTableProps {
   accounts: Account[];
   onEdit: (account: Account) => void;
   onDelete: (accountId: string) => void;
+  onRecalculate: (accountId: string) => void;
 }
 
 const typeIcon: Record<string, string> = {
@@ -20,7 +21,7 @@ const typeIcon: Record<string, string> = {
   wallet:      iconsMap.other,
 };
 
-export function AccountsTable({ accounts, onEdit, onDelete }: AccountsTableProps) {
+export function AccountsTable({ accounts, onEdit, onDelete, onRecalculate }: AccountsTableProps) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full">
@@ -82,6 +83,13 @@ export function AccountsTable({ accounts, onEdit, onDelete }: AccountsTableProps
               </td>
               <td className="py-3.5 px-5">
                 <div className="flex items-center justify-end gap-1">
+                  <button
+                    onClick={() => onRecalculate(account.id)}
+                    className="p-1.5 hover:bg-zinc-700/60 rounded-lg transition-colors"
+                    title="Reconciliar saldo con transacciones"
+                  >
+                    <Icon name={iconsMap.refresh} size={14} className="text-zinc-500 hover:text-zinc-300" />
+                  </button>
                   <button
                     onClick={() => onEdit(account)}
                     className="p-1.5 hover:bg-zinc-700/60 rounded-lg transition-colors"
