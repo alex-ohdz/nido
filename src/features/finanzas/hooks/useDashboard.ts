@@ -4,7 +4,7 @@ import { useCallback, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useHousehold } from "@/contexts";
 import { getActiveAccounts } from "@/features/finanzas/api/accounts";
-import { getMonthSummary, getYearlySummary } from "@/features/finanzas/api/transactions";
+import { getMonthSummary, getYearlySummary, getTransactions } from "@/features/finanzas/api/transactions";
 import { getSavingsGoals } from "@/features/finanzas/api/goals";
 import { qk } from "@/lib/queryKeys";
 import type {
@@ -13,7 +13,10 @@ import type {
   SavingsGoal,
   MonthlyData,
   GoalSummary,
+  TransactionWithDetails,
 } from "@/features/finanzas/types";
+
+const RECENT_TX_LIMIT = 8;
 
 function pct(current: number, prev: number): number {
   if (prev === 0) return 0;
@@ -36,6 +39,7 @@ export interface UseDashboardReturn {
   accounts:    Account[];
   pinnedGoals: SavingsGoal[];
   goals:       GoalSummary[];
+  recentTransactions: TransactionWithDetails[];
   reload:      () => void;
 }
 
@@ -78,7 +82,14 @@ export function useDashboard(): UseDashboardReturn {
     select:   (data) => data ?? [],
   });
 
-  const loading = !householdId || l1 || l2 || l3 || l4 || l5;
+  const { data: recentTransactions = [], isPending: l6 } = useQuery({
+    queryKey: qk.recentTransactions(householdId, RECENT_TX_LIMIT),
+    queryFn:  () => getTransactions(RECENT_TX_LIMIT),
+    enabled:  !!householdId,
+    select:   (data) => (data ?? []) as TransactionWithDetails[],
+  });
+
+  const loading = !householdId || l1 || l2 || l3 || l4 || l5 || l6;
 
   const stats = useMemo<FinanceStat[]>(() => {
     if (!monthSummary) return [];
@@ -122,7 +133,8 @@ export function useDashboard(): UseDashboardReturn {
     void queryClient.invalidateQueries({ queryKey: qk.goals(householdId) });
     void queryClient.invalidateQueries({ queryKey: qk.yearlySummary(householdId, y) });
     void queryClient.invalidateQueries({ queryKey: qk.accountsActive(householdId) });
+    void queryClient.invalidateQueries({ queryKey: qk.recentTransactions(householdId, RECENT_TX_LIMIT) });
   }, [queryClient, householdId, mon, y]);
 
-  return { loading, stats, yearlyData, accounts, pinnedGoals, goals, reload };
+  return { loading, stats, yearlyData, accounts, pinnedGoals, goals, recentTransactions, reload };
 }

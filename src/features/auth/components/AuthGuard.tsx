@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/contexts";
+import { Icon } from "@/components/ui";
+import { iconsMap } from "@/lib";
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
@@ -29,13 +31,26 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const isPublicRoute =
     publicRoutes.includes(pathname) || pathname.startsWith("/invite");
 
-  // Mostrar loading mientras verifica autenticación
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-100 dark:bg-slate-900">
-        <div className="text-center">
-          <div className="w-16 h-16 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-slate-600 dark:text-slate-400">Cargando...</p>
+      <div className="min-h-screen flex items-center justify-center bg-zinc-950">
+        <div className="flex flex-col items-center gap-5">
+          <div className="relative">
+            <div className="w-14 h-14 bg-lime-400 rounded-2xl flex items-center justify-center">
+              <Icon name={iconsMap.home} size={26} className="text-zinc-950" />
+            </div>
+            <div className="absolute -inset-2 bg-lime-400/15 rounded-3xl blur-md -z-10" />
+          </div>
+          <p className="text-base font-bold tracking-tight text-zinc-100">nido</p>
+          <div className="flex gap-1.5">
+            {[0, 1, 2].map(i => (
+              <div
+                key={i}
+                className="w-1.5 h-1.5 bg-lime-400/70 rounded-full animate-bounce"
+                style={{ animationDelay: `${i * 0.15}s` }}
+              />
+            ))}
+          </div>
         </div>
       </div>
     );

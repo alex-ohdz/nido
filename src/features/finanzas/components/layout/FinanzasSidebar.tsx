@@ -4,6 +4,7 @@ import {
   useState, useCallback, ReactNode,
   cloneElement, isValidElement, Children,
 } from "react";
+import Link from "next/link";
 import { Icon } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
@@ -46,13 +47,19 @@ export function FinanzasSidebar({
 
       {/* Header */}
       <div className="flex items-center justify-between px-4 h-16 shrink-0 border-b border-zinc-800/60">
-        <div className={cn(
-          "flex items-center gap-2 transition-opacity duration-200 select-none",
-          !fullyOpen && "opacity-0 pointer-events-none"
-        )}>
-          <span className="w-1.5 h-1.5 rounded-full bg-lime-400 shrink-0" />
-          <span className="text-xs font-semibold text-zinc-200 tracking-widest uppercase">{title}</span>
-        </div>
+        <Link
+          href="/"
+          className={cn(
+            "flex items-center gap-2 px-2 py-1.5 rounded-lg transition-all duration-150",
+            "hover:bg-zinc-800 hover:text-zinc-100 group",
+            !fullyOpen && "opacity-0 pointer-events-none"
+          )}
+        >
+          <div className="w-5 h-5 bg-lime-400 rounded-md flex items-center justify-center shrink-0 group-hover:bg-lime-300 transition-colors">
+            <Icon name="fa-solid:home" size={10} className="text-zinc-950" />
+          </div>
+          <span className="text-xs font-semibold text-zinc-300 tracking-widest uppercase group-hover:text-zinc-100 transition-colors">{title}</span>
+        </Link>
         <button
           onClick={toggleSidebar}
           className="p-1.5 rounded-lg hover:bg-zinc-800 transition-colors shrink-0"

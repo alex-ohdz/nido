@@ -16,6 +16,26 @@ export async function getSavingsGoals() {
   return data as SavingsGoal[];
 }
 
+export async function getOrCreatePersonLibreGoal(householdId: string, personId: string, personName: string) {
+  const { data: existing, error: findError } = await supabase
+    .from('savings_goals')
+    .select('*')
+    .eq('person_id', personId)
+    .maybeSingle();
+  if (findError) throw findError;
+  if (existing) return existing as SavingsGoal;
+
+  return createSavingsGoal(householdId, {
+    name: `Libre — ${personName}`,
+    description: null,
+    target: null,
+    due_date: null,
+    priority: 'medium',
+    es_familiar: false,
+    person_id: personId,
+  });
+}
+
 export async function getSavingsGoalWithTransactions(goalId: string) {
   const [goal, transactions] = await Promise.all([
     supabase.from('savings_goals').select('*').eq('id', goalId).single(),

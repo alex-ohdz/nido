@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Icon } from "@/components/ui";
+import { Icon, ConfirmDialog, AlertDialog } from "@/components/ui";
 import { iconsMap } from "@/lib";
 import { useAuth } from "@/contexts/AuthContext";
+import { useHousehold } from "@/contexts";
 import { getUserSettings, updateUserSettings } from "@/features/finanzas/api/settings";
 import {
   enrollTotp, confirmEnrollment, unenrollTotp, listFactors,
@@ -12,7 +13,10 @@ import {
 import {
   listTrustedDevices, revokeTrustedDevice, revokeAllTrustedDevices,
 } from "@/features/auth/api/trustedDevices";
-import type { Settings } from "@/features/finanzas/types";
+import { MembersPanel, AddPersonModal } from "@/features/finanzas/components";
+import { usePersons } from "@/features/finanzas/hooks/usePersons";
+import { useModalRoute } from "@/lib/useModalRoute";
+import type { Settings, Person } from "@/features/finanzas/types";
 
 interface TrustedDevice {
   id: string;
@@ -75,6 +79,32 @@ function SegmentedControl<T extends string>({
 
 export default function FinanzasConfiguracionPage() {
   const { user } = useAuth();
+  const { role } = useHousehold();
+
+  // ── Household / persons state ───────────────────────────────────────────────
+  const {
+    loading: personsLoading, persons,
+    editingPerson, openPersonModal, closePersonModal,
+    handleAddPerson, handleEditPerson, handleDeletePerson, handleSetDefault,
+    personConfirm, alertDialog: personAlert,
+    confirmDeletePerson, closePersonConfirm, closeAlert: closePersonAlert,
+  } = usePersons();
+  const personRoute = useModalRoute("nueva-persona");
+
+  const openPerson = useCallback((person?: Person) => {
+    openPersonModal(person);
+    personRoute.open(person ? { id: person.id } : undefined);
+  }, [openPersonModal, personRoute]);
+
+  const closePerson = useCallback(() => {
+    closePersonModal();
+    personRoute.close();
+  }, [closePersonModal, personRoute]);
+
+  const onPersonSubmit = useCallback(async (name: string, isDefault: boolean) => {
+    await (editingPerson ? handleEditPerson(name, isDefault) : handleAddPerson(name, isDefault));
+    closePerson();
+  }, [editingPerson, handleEditPerson, handleAddPerson, closePerson]);
 
   // ── Security state ────────────────────────────────────────────────────────
   const [factors,       setFactors]       = useState<MfaFactor[]>([]);
@@ -218,6 +248,84 @@ export default function FinanzasConfiguracionPage() {
           <p className="text-[10px] text-zinc-600">Cuenta activa</p>
         </div>
       </div>
+
+      {/* Hogar: personas */}
+      <div className="bg-zinc-900 border border-zinc-800/60 rounded-xl overflow-hidden">
+        <div className="px-5 py-4 border-b border-zinc-800/60 flex items-center justify-between">
+          <div>
+            <p className="text-sm font-semibold text-zinc-100">Personas del hogar</p>
+            <p className="text-[11px] text-zinc-500 mt-0.5">
+              {persons.length > 0 ? `${persons.length} miembro${persons.length !== 1 ? "s" : ""}` : "Sin miembros"}
+            </p>
+          </div>
+          <button
+            onClick={() => openPerson()}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium rounded-lg transition-colors"
+          >
+            <Icon name={iconsMap.add} size={12} />
+            Añadir
+          </button>
+        </div>
+
+        {personsLoading ? (
+          <div className="space-y-px p-1">
+            {[...Array(2)].map((_, i) => (
+              <div key={i} className="h-12 bg-zinc-800/30 rounded-lg animate-pulse" />
+            ))}
+          </div>
+        ) : persons.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-12 gap-2">
+            <p className="text-xs text-zinc-500">Sin personas todavía.</p>
+            <button onClick={() => openPerson()} className="text-xs text-lime-400 hover:text-lime-300 transition-colors">
+              Añadir primera persona →
+            </button>
+          </div>
+        ) : (
+          <ul className="divide-y divide-zinc-800/40">
+            {persons.map((person) => (
+              <li key={person.id} className="flex items-center gap-3 px-4 py-3 hover:bg-zinc-800/20 transition-colors">
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${
+                  person.is_default ? "bg-lime-400/15 text-lime-400" : "bg-zinc-800 text-zinc-400"
+                }`}>
+                  {person.name[0].toUpperCase()}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-zinc-200 truncate">{person.name}</p>
+                  {person.is_default && (
+                    <p className="text-[10px] text-lime-400/70 mt-0.5 leading-none">predeterminado</p>
+                  )}
+                </div>
+                <div className="flex items-center gap-0.5 shrink-0">
+                  {!person.is_default && (
+                    <button
+                      onClick={() => handleSetDefault(person.id)}
+                      className="p-1.5 hover:bg-lime-400/10 rounded-lg transition-colors"
+                      title="Marcar como predeterminado"
+                    >
+                      <Icon name="lucide:star" size={13} className="text-zinc-600 hover:text-lime-400" />
+                    </button>
+                  )}
+                  <button
+                    onClick={() => openPerson(person)}
+                    className="p-1.5 hover:bg-zinc-700/60 rounded-lg transition-colors"
+                  >
+                    <Icon name={iconsMap.edit} size={13} className="text-zinc-500 hover:text-zinc-300" />
+                  </button>
+                  <button
+                    onClick={() => handleDeletePerson(person.id)}
+                    className="p-1.5 hover:bg-red-400/10 rounded-lg transition-colors"
+                  >
+                    <Icon name={iconsMap.delete} size={13} className="text-zinc-500 hover:text-red-400" />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {/* Hogar: miembros con acceso — solo owner */}
+      {role === "owner" && <MembersPanel />}
 
       {/* General */}
       <div className="bg-zinc-900 border border-zinc-800/60 rounded-xl px-5 py-4 space-y-4">
@@ -464,6 +572,30 @@ export default function FinanzasConfiguracionPage() {
       <p className="text-center text-[10px] text-zinc-700 pb-2">
         nido v1.0.0 · Junio 2026
       </p>
+
+      <AddPersonModal
+        isOpen={personRoute.isOpen}
+        editingPerson={editingPerson}
+        onClose={closePerson}
+        onSubmit={onPersonSubmit}
+      />
+      <ConfirmDialog
+        isOpen={personConfirm.isOpen}
+        onClose={closePersonConfirm}
+        onConfirm={confirmDeletePerson}
+        title="Eliminar persona"
+        message={`¿Eliminar a "${personConfirm.personName}"?\n\nSus transacciones quedarán sin asignar. Esta acción es irreversible.`}
+        confirmText="Sí, eliminar"
+        cancelText="Cancelar"
+        type="danger"
+      />
+      <AlertDialog
+        isOpen={personAlert.isOpen}
+        onClose={closePersonAlert}
+        title={personAlert.title}
+        message={personAlert.message}
+        type={personAlert.type}
+      />
 
     </div>
   );

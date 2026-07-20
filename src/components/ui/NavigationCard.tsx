@@ -20,7 +20,7 @@ export function NavigationCard({
 }: NavigationCardProps) {
   return (
     <Link href={href}>
-      <div className="group rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-6 shadow-sm hover:shadow-md transition-all duration-200 hover:scale-[1.02] cursor-pointer h-28 w-64 items-center">
+      <div className="group w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-6 shadow-sm hover:shadow-md transition-all duration-200 hover:scale-[1.02] cursor-pointer h-28 items-center">
         <div className="flex items-start gap-4 ">
           <div className={`p-3 rounded-lg bg-slate-50 dark:bg-slate-700 group-hover:bg-slate-200 dark:group-hover:bg-slate-600 transition-colors`}>
             <Icon name={icon} size={32} className={color} />
