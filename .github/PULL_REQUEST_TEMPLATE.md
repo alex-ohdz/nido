@@ -31,6 +31,7 @@ Closes #
 - [ ] `pnpm run typecheck` pasa sin errores
 - [ ] `pnpm run lint` pasa sin errores
 - [ ] `pnpm test` pasa (tests existentes no rotos)
+- [ ] `pnpm run test:e2e` pasa (si el cambio toca flujos de UI)
 
 ## Tests
 

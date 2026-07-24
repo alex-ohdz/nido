@@ -29,7 +29,7 @@ Este proyecto sigue el patrón **Bulletproof React**. Consulta [ARCHITECTURE.md]
 - **Estilos**: Tailwind CSS 4
 - **Base de datos**: Supabase (PostgreSQL) — ver [DATABASE.md](./DATABASE.md)
 - **Iconos**: Iconify (Lucide + Font Awesome)
-- **Testing**: Vitest + React Testing Library
+- **Testing**: Vitest + React Testing Library (unit) · Playwright (E2E)
 - **Gestor de paquetes**: pnpm
 
 ## 🚀 Empezando
