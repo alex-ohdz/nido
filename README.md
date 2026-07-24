@@ -1,10 +1,10 @@
-# 🏡 Nido
+# Nido
 
 **Nido** es una aplicación completa para la gestión del hogar, construida con Next.js y **arquitectura Bulletproof React** para un código escalable y mantenible.
 
 La app está diseñada como una plataforma modular a la que se irán añadiendo funcionalidades. Por ahora incluye implementado:
 
-- 💰 **Finanzas del hogar** — un sistema completo de finanzas personales/familiares:
+**Finanzas del hogar** — un sistema completo de finanzas personales/familiares:
   - Cuentas (banco, efectivo, tarjetas, monederos) con balances actualizados automáticamente
   - Registro de transacciones (ingresos y gastos) con categorías, filtros y paginación
   - Presupuestos mensuales por categoría con alertas de límite
@@ -12,7 +12,7 @@ La app está diseñada como una plataforma modular a la que se irán añadiendo 
   - Dashboard con visualización en tiempo real (gráfico donut de distribución)
   - Autenticación con MFA y dispositivos de confianza
 
-## 🏗️ Arquitectura
+## Arquitectura
 
 Este proyecto sigue el patrón **Bulletproof React**. Consulta [ARCHITECTURE.md](./ARCHITECTURE.md) para la documentación detallada.
 
@@ -22,7 +22,7 @@ Este proyecto sigue el patrón **Bulletproof React**. Consulta [ARCHITECTURE.md]
 - ✅ Alias de rutas TypeScript
 - ✅ Separación de responsabilidades
 
-## 🎯 Tech Stack
+## Tech Stack
 
 - **Framework**: Next.js 16 (App Router)
 - **Lenguaje**: TypeScript
