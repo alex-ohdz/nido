@@ -41,7 +41,8 @@ export function TransaccionesSkeleton() {
           <div className="h-2.5 w-28 bg-zinc-800/60 rounded animate-pulse" />
         </div>
         {[...Array(8)].map((_, i) => (
-          <div key={i} className="flex gap-4 px-5 py-3.5 border-b border-zinc-800/40 last:border-0">
+          <div key={i} className="flex items-center gap-4 px-5 py-3.5 border-b border-zinc-800/40 last:border-0">
+            <div className="size-3.5 bg-zinc-800 rounded animate-pulse shrink-0" />
             <div className="h-3 w-20 bg-zinc-800 rounded animate-pulse" />
             <div className="h-3 flex-1 bg-zinc-800/60 rounded animate-pulse" />
             <div className="h-3 w-16 bg-zinc-800 rounded animate-pulse" />

@@ -8,7 +8,10 @@ export function AhorrosSkeleton() {
           <div className="h-5 w-24 bg-zinc-800 rounded animate-pulse" />
           <div className="h-3 w-52 bg-zinc-800/60 rounded animate-pulse" />
         </div>
-        <div className="h-8 w-32 bg-zinc-800 rounded-lg animate-pulse" />
+        <div className="flex gap-2">
+          <div className="h-8 w-36 bg-zinc-800 rounded-lg animate-pulse" />
+          <div className="h-8 w-32 bg-zinc-800 rounded-lg animate-pulse" />
+        </div>
       </div>
 
       {/* Stats bar — 4 cols matching the real page */}

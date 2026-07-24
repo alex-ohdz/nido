@@ -30,13 +30,13 @@ Closes #
 
 - [ ] `pnpm run typecheck` pasa sin errores
 - [ ] `pnpm run lint` pasa sin errores
-- [ ] `pnpm run build` pasa sin errores
+- [ ] `pnpm test` pasa (tests existentes no rotos)
 
 ## Tests
 
 - [ ] Tests nuevos agregados para el cambio
 - [ ] Tests existentes cubren el cambio
-- [ ] N/A — cambio de config/docs sin lógica (o testing aún no configurado)
+- [ ] N/A — cambio de config/docs sin lógica
 
 ## Notas para el reviewer
 
