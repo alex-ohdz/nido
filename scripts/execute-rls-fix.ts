@@ -23,7 +23,7 @@ async function executeFix() {
   console.log(sql);
   console.log('\n⚠️  NOTA: Este script requiere service_role key, no anon key.');
   console.log('Ejecuta este SQL manualmente en Supabase SQL Editor:\n');
-  console.log('👉 https://supabase.com/dashboard/project/redacted-project-ref/sql/new\n');
+  console.log('👉 https://supabase.com/dashboard → tu proyecto → SQL Editor\n');
 }
 
 executeFix();
