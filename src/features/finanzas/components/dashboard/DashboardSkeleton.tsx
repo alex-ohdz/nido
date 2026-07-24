@@ -9,9 +9,11 @@ export function DashboardSkeleton() {
             <div key={i} className="bg-zinc-900 h-14 animate-pulse" />
           ))}
         </div>
+        <div className="h-14 w-36 bg-zinc-900 rounded-xl animate-pulse shrink-0" />
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-3 flex-1 min-h-0 mt-3 w-full">
-        <div className="bg-zinc-900 rounded-xl animate-pulse min-h-80 lg:col-span-3" />
+        <div className="bg-zinc-900 rounded-xl animate-pulse min-h-80 lg:col-span-2" />
+        <div className="bg-zinc-900 rounded-xl animate-pulse min-h-80 lg:col-span-1" />
         <div className="bg-zinc-900 rounded-xl animate-pulse min-h-80 lg:col-span-1" />
         <div className="bg-zinc-900 rounded-xl animate-pulse min-h-80 lg:col-span-1" />
       </div>

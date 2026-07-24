@@ -2,13 +2,13 @@ name: Security Scanning
 
 on:
   push:
-    branches: [master]
+    branches: [main, dev]
     paths-ignore:
       - '**.md'
       - 'docs/**'
       - '.vscode/**'
   pull_request:
-    branches: [master]
+    branches: [main, dev, aoh]
     types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore:
       - '**.md'
@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 env:
-  NODE_VERSION: '22'
+  NODE_VERSION: '24.4'
 
 jobs:
   npm-audit:
@@ -32,7 +32,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4

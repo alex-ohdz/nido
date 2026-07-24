@@ -12,6 +12,9 @@
 
 # testing
 /coverage
+/test-results/
+/playwright-report/
+/playwright/.cache/
 
 # next.js
 /.next/
@@ -42,6 +45,4 @@ yarn-error.log*
 next-env.d.ts
 
 # claude
-.claude/settings.local.json
-.claude/worktrees/
-# .claude/routines/reports/ intentionally tracked
+.claude/
