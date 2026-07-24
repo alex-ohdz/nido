@@ -1,6 +1,9 @@
+import { config } from 'dotenv'
 import { createClient } from '@supabase/supabase-js'
 import * as fs from 'fs'
 import * as path from 'path'
+
+config({ path: '.env.local' })
 
 function requireEnv(name: string): string {
   const value = process.env[name]
