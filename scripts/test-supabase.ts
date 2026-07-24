@@ -1,7 +1,16 @@
 import { createClient } from '@supabase/supabase-js'
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://redacted-project-ref.supabase.co'
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'REDACTED-ANON-KEY'
+function requireEnv(name: string): string {
+  const value = process.env[name]
+  if (!value) {
+    console.error(`❌ Define ${name} en .env.local`)
+    process.exit(1)
+  }
+  return value
+}
+
+const supabaseUrl = requireEnv('NEXT_PUBLIC_SUPABASE_URL')
+const supabaseAnonKey = requireEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY')
 
 async function testConnection() {
   console.log('🔄 Probando conexión con Supabase...\n')

@@ -1,69 +1,77 @@
-# Nido - Personal Finance & Project Management
+# 🏡 Nido
 
-A modern Next.js application built with **Bulletproof React architecture** for scalable and maintainable code.
+**Nido** es una aplicación completa para la gestión del hogar, construida con Next.js y **arquitectura Bulletproof React** para un código escalable y mantenible.
 
-## 🏗️ Architecture
+La app está diseñada como una plataforma modular a la que se irán añadiendo funcionalidades. Por ahora incluye implementado:
 
-This project follows the **Bulletproof React** pattern. See [ARCHITECTURE.md](./ARCHITECTURE.md) for detailed documentation.
+- 💰 **Finanzas del hogar** — un sistema completo de finanzas personales/familiares:
+  - Cuentas (banco, efectivo, tarjetas, monederos) con balances actualizados automáticamente
+  - Registro de transacciones (ingresos y gastos) con categorías, filtros y paginación
+  - Presupuestos mensuales por categoría con alertas de límite
+  - Objetivos de ahorro con seguimiento de progreso
+  - Dashboard con visualización en tiempo real (gráfico donut de distribución)
+  - Autenticación con MFA y dispositivos de confianza
 
-### Key Features
-- ✅ Feature-first organization
-- ✅ Barrel exports for clean imports
-- ✅ Colocated code within features
-- ✅ TypeScript path aliases
-- ✅ Separation of concerns
+## 🏗️ Arquitectura
 
-## 🚀 Getting Started
+Este proyecto sigue el patrón **Bulletproof React**. Consulta [ARCHITECTURE.md](./ARCHITECTURE.md) para la documentación detallada.
 
-Install dependencies:
+- ✅ Organización feature-first
+- ✅ Barrel exports para imports limpios
+- ✅ Código colocado dentro de cada feature
+- ✅ Alias de rutas TypeScript
+- ✅ Separación de responsabilidades
+
+## 🎯 Tech Stack
+
+- **Framework**: Next.js 16 (App Router)
+- **Lenguaje**: TypeScript
+- **Estilos**: Tailwind CSS 4
+- **Base de datos**: Supabase (PostgreSQL) — ver [DATABASE.md](./DATABASE.md)
+- **Iconos**: Iconify (Lucide + Font Awesome)
+- **Testing**: Vitest + React Testing Library
+- **Gestor de paquetes**: pnpm
+
+## 🚀 Empezando
+
+1. Instala las dependencias:
+
 ```bash
 pnpm install
 ```
 
-Run the development server:
+2. Configura la base de datos siguiendo [DATABASE.md](./DATABASE.md) y copia `.env.example` a `.env.local` con tus credenciales de Supabase.
+
+3. Arranca el servidor de desarrollo:
 
 ```bash
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abre [http://localhost:3000](http://localhost:3000) en tu navegador.
 
-## 📁 Project Structure
+## 📁 Estructura del Proyecto
 
 ```
 src/
 ├── app/              # Next.js App Router
-├── components/       # Shared UI components
-├── features/         # Feature modules (dashboard, etc.)
-├── lib/             # External library configs
-├── hooks/           # Custom React hooks
-├── utils/           # Utility functions
-├── config/          # App configuration
-├── types/           # Shared TypeScript types
-└── stores/          # Global state management
+├── components/       # Componentes UI compartidos
+├── features/         # Módulos por feature (finanzas, dashboard, ...)
+├── lib/              # Configuración de librerías externas
+├── hooks/            # Custom React hooks
+├── utils/            # Funciones utilitarias
+├── config/           # Configuración de la app
+├── types/            # Tipos TypeScript compartidos
+└── stores/           # Estado global
 ```
 
-## 🎯 Tech Stack
+## 📚 Documentación
 
-- **Framework**: Next.js 16 (App Router)
-- **Language**: TypeScript
-- **Styling**: Tailwind CSS 4
-- **Icons**: Iconify (Lucide + Font Awesome)
-- **Package Manager**: pnpm
+- [Base de datos](./DATABASE.md)
+- [Guía de arquitectura](./ARCHITECTURE.md)
+- [Convenciones](./CONVENTIONS.md)
+- [Esquema de Supabase](./supabase/README.md)
 
-## 📚 Learn More
+## 📄 Licencia
 
-- [Next.js Documentation](https://nextjs.org/docs)
-- [Bulletproof React](https://github.com/alan2207/bulletproof-react)
-- [Architecture Guide](./ARCHITECTURE.md)
-
-## 🚢 Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme).
-
-Check out the [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-
-## 📄 License
-
-This project is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**. See [LICENSE](./LICENSE) for full text.
-
+Este proyecto está licenciado bajo la **GNU Affero General Public License v3.0 (AGPL-3.0)**. Consulta [LICENSE](./LICENSE) para el texto completo.
